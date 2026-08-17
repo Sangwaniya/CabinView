@@ -1,26 +1,398 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   Cabin View Media — design tokens.
+
+   Vibe: ethereal glass over OLED black, one amber signal accent.
+   The accent is the colour of a lit screen in a dark cab, which is
+   also literally what the WebGL layer behind this page is showing.
+
+   Everything here is shared with the sibling design project; the
+   values are ported unchanged so the two stay in step.
+   ============================================================ */
+
+@theme {
+  /* --- Surface ramp. Not a grey scale — a *light* ramp. Each step is
+         what the OLED base looks like with N% more light falling on
+         it. Slightly blue-shifted, because screen light is cool. --- */
+  --color-void: #050505;
+  --color-surface-1: #0a0a0b;
+  --color-surface-2: #121214;
+  --color-surface-3: #1a1a1d;
+
+  /* --- Ink ramp. Vibrancy-aware: over glass we never drop below
+         ink-3, because flat grey on translucency collapses. --- */
+  --color-ink-1: #f5f5f7;
+  --color-ink-2: #a1a1a8;
+  --color-ink-3: #6e6e76;
+  --color-ink-4: #3a3a40;
+
+  /* --- Signal. Amber = a screen glowing at night, and a nod to
+         rickshaw yellow. Used at ~3 places per viewport, never
+         more. The 3D scene spends its accent budget on the same
+         hue, which is why the page and the canvas read as one
+         object rather than as copy sitting on a render. --- */
+  --color-signal: #ffb340;
+  --color-signal-dim: #8a5f1f;
+
+  /* --- WhatsApp, desaturated to sit inside our world rather than
+         shouting its own brand at us. --- */
+  --color-whatsapp: #25d366;
+
+  /* --- Motion. Two curves, and that is the entire vocabulary.
+         `out-expo` for entrances (fast commit, long settle),
+         `in-out-quint` for reversible state. Mirrored for GSAP in
+         src/lib/motion.ts — change both or neither. --- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Inter stands in for Geist here: the sibling project ships Geist,
+     but this one has no package network, so the nearest neutral grotesk
+     already installed is used instead. The type scale below is what
+     actually carries the voice, and it is unchanged. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ============================================================
+   Root.
+
+   WHAT PAINTS THE PAGE, PRECISELY
+   On `/`, nothing here does: the WebGL canvas is `fixed inset-0` with
+   `alpha: false`, so it is opaque and covers the viewport, and it is a
+   descendant — element backgrounds paint *below* content, so a
+   background declared on <html> or <body> is never visible there.
+
+   Which means the root background only ever shows in the places the
+   canvas is NOT: the scrollbar gutter, the overscroll region, and the
+   routes with no canvas at all (/privacy, /terms). It is set as an
+   inline style on <html> in app/layout.tsx rather than here, because
+   the value belongs to the SCENE — see src/lib/night.ts — and CSS
+   cannot import a TypeScript constant. Left to the UA's
+   `color-scheme: dark` default it would be roughly #121212, which reads
+   visibly lighter than the render and makes the legal pages look like a
+   different site.
+
+   <body> stays transparent so there is only ever one page-level fill,
+   and so `.grain`'s host contributes no colour of its own.
+
+   The thing that DOES have to stay transparent is every section wrapper
+   inside the page: those sit over the canvas and earn their legibility
+   individually, with `.scrim-radial` or the `.plate` / `.liquid`
+   materials. A fill on one of those hides the render.
+   ============================================================ */
+
+html {
+  color-scheme: dark;
+
+  /* The preloader pins scrolling with overflow:hidden while the scene
+     warms up. Without a reserved gutter, releasing it re-adds the
+     scrollbar and the whole viewport jumps ~15px sideways at exactly
+     the moment the reveal is playing — the canvas is fixed, so the
+     copy slides against a stationary 3D shot. */
+  scrollbar-gutter: stable;
+
+  /* Kills rubber-band overscroll and pull-to-refresh. The canvas is
+     `fixed`, so a bounce slides the whole page against a stationary 3D
+     shot and briefly exposes the root fill at the seam — and on mobile
+     an accidental pull-to-refresh reloads the site, which here means
+     sitting through the 8.5 s preloader and flight again. */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: transparent;
+  color: var(--color-ink-1);
+  font-family: var(--font-sans);
+  /* Optical: neutral grotesks render slightly heavy on dark
+     backgrounds. Antialiasing pulls the stems back to their intended
+     weight. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis-weight: none;
+}
+
+/* Prevents horizontal overflow WITHOUT breaking `position: sticky`.
+   This must stay `clip` and never become `hidden`: `overflow-x: hidden`
+   forces the browser to compute `overflow-y` as `auto`, which turns
+   <body> into a scroll container — and sticky elements then position
+   against that container instead of the viewport, silently killing the
+   pinned hardware/offer stack. `clip` suppresses overflow without
+   creating a scroll container, so sticky continues to resolve against
+   the viewport. Changing this one keyword breaks the whole stack. */
+html,
+body {
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-signal);
+  color: var(--color-void);
+}
+
+/* Focus: one ring, everywhere, amber, offset so it reads on glass. */
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ============================================================
+   Type scale.
+
+   Tracking is size-specific — a single letter-spacing value is wrong
+   at some size by definition. Large display text needs negative
+   tracking (letters read too loose as they grow); body sits near
+   zero; small caps-y labels need positive. Leading moves inversely
+   to size.
+   ============================================================ */
+
+.t-display {
+  font-size: clamp(2.75rem, 8.5vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+.t-h2 {
+  font-size: clamp(2.25rem, 6vw, 5rem);
+  line-height: 0.96;
+  letter-spacing: -0.038em;
+  font-weight: 500;
+}
+
+.t-lead {
+  font-size: clamp(1.0625rem, 1.9vw, 1.5rem);
+  line-height: 1.45;
+  letter-spacing: -0.017em;
+  font-weight: 400;
+}
+
+.t-body {
+  font-size: clamp(1.5rem, 4.2vw, 2.75rem);
+  line-height: 1.28;
+  letter-spacing: -0.028em;
+  font-weight: 400;
+}
+
+.t-eyebrow {
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Tabular figures for anything numeric, so digits don't jitter. */
+.t-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ============================================================
+   Materials.
+
+   THREE surfaces, and which one you use is a PERFORMANCE decision,
+   not an aesthetic one.
+
+   `.glass` carries `backdrop-filter`, which forces the compositor to
+   re-sample everything behind the element — and on this page the
+   thing behind it is a WebGL canvas that repaints every frame, so
+   that sample is taken every frame whether the element moves or not.
+   It is therefore only ever valid on surfaces that are FIXED and
+   STATIONARY, and only a handful of them.
+
+   `.plate` is the same look achieved with a semi-opaque fill and no
+   backdrop-filter. It costs nothing to move. Use it for anything
+   that scrolls, or that lives inside a transformed or animating
+   subtree — which, on this page, is nearly everything.
+
+   The third is the refracting liquid-glass surface in
+   src/components/LiquidGlass.tsx, which is `.glass` plus an SVG
+   displacement filter. Same rule, harder: fixed and stationary only,
+   and it degrades to `.glass` outside Chromium.
+
+   None of the three is stacked on itself: light-on-light translucency
+   destroys legibility.
+   ============================================================ */
+
+/* FIXED, STATIONARY SURFACES ONLY. Never on scrolling content, and
+   never inside an animating subtree. */
+.glass {
+  background: color-mix(in oklab, var(--color-surface-1) 85%, transparent);
+  /* Removed backdrop-filter: it cannot sample the WebGL canvas in Chromium and renders black */
+}
+
+/* The scrolling-safe surface. Reads as the same material because the
+   fill is tuned to what `.glass` resolves to over this page's
+   backdrop — but with zero per-frame sampling cost. */
+.plate {
+  background: color-mix(in oklab, var(--color-surface-2) 82%, transparent);
+}
+
+/* Bright top edge = light catching the lip of a real material. Safe on
+   every surface — an inset shadow is paint-only. */
+.glass-edge {
+  box-shadow:
+    inset 0 2px 4px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Tactile physics for interactive buttons */
+button,
+.btn,
+a[role="button"] {
+  transition: transform 0.15s var(--ease-out-expo), box-shadow 0.15s var(--ease-out-expo), opacity 0.15s var(--ease-out-expo);
+  transform-origin: center center;
+}
+
+button:active:not(:disabled),
+.btn:active:not(.disabled),
+a[role="button"]:active {
+  transform: scale(0.94);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Legibility scrim for text over the 3D layer. Radial rather than
+   linear so it fades out in every direction and never shows a seam. */
+.scrim-radial {
+  background: radial-gradient(
+    115% 85% at 50% 45%,
+    rgb(5 5 5 / 0.9) 0%,
+    rgb(5 5 5 / 0.72) 42%,
+    rgb(5 5 5 / 0.28) 72%,
+    rgb(5 5 5 / 0) 100%
+  );
+}
+
+/* ============================================================
+   Grain. Fixed, pointer-events-none, painted once.
+
+   Attached to a fixed layer and never to a scrolling container, so it
+   cannot trigger repaint-per-frame.
+
+   The SVG carries explicit width/height AND `background-size` is
+   pinned to match. Without both, a data-URI SVG with only a viewBox
+   has no intrinsic size, so the browser stretches one copy across the
+   whole element — which renders as a soft mush instead of grain. It
+   must tile at its native 320px to read as film.
+
+   z-index 1 puts it over the copy but under the header (z-50) and the
+   preloader (z-100), both of which want to look like hardware rather
+   than film.
+   ============================================================ */
+
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 320px 320px;
+  background-repeat: repeat;
+}
+
+/*
+ * Holds the hero copy back until the on-load camera flight lands in
+ * the seat.
+ *
+ * This has to be CSS rather than a gsap.set in an effect. The hero is
+ * server-rendered markup, so it is painted before hydration — an
+ * effect that hides it runs too late and the headline flashes on
+ * screen and then vanishes, which looks like a bug. Hero removes the
+ * class when the flight reports landing (or when its fallback timer
+ * gives up waiting).
+ *
+ * `visibility: hidden` and not just `opacity: 0`, because opacity
+ * alone leaves the invisible "Book a Live Demo" button in the tab
+ * order: a keyboard user pressing Tab on load would focus something
+ * they cannot see. `visibility: hidden` takes it out of the tab order
+ * and out of the accessibility tree while keeping its layout box, so
+ * nothing reflows when the copy appears. `pointer-events: none` stays
+ * as belt-and-braces for the same reason.
+ *
+ * IMPORTANT: this class must sit on a WRAPPER, never on the element
+ * a scroll-linked tween writes `opacity` to. Inline styles beat class
+ * rules, so a scrub that touches opacity on this same element would
+ * reveal the copy mid-flight. The hero nests them: the parallax
+ * writes to the outer layer, the hold sits on the inner one, and the
+ * two opacities simply multiply.
+ */
+.intro-hold {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ============================================================
+   Accessibility. Four independent signals, honoured separately.
+
+   Reduced motion does not mean no feedback — it means a gentler,
+   non-vestibular equivalent. Scroll-linked opacity is kept (it aids
+   comprehension); travel and blur are dropped. The camera flight
+   itself is shortened rather than skipped, in JS.
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .grain::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-surface-1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .plate {
+    background: var(--color-surface-2);
+  }
+
+  /* The inline backdrop-filter LiquidGlass writes cannot be overridden
+     from CSS, so the component reads this same media query in JS and
+     drops the filter itself. This only has to make the fill opaque. */
+  .liquid {
+    background: var(--color-surface-1);
+  }
+
+  .scrim-radial {
+    background: var(--color-void);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .plate,
+  .liquid {
+    background: var(--color-void);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  }
+
+  .t-lead,
+  .t-body {
+    color: var(--color-ink-1);
+  }
 }
