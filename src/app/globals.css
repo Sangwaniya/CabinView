@@ -369,12 +369,7 @@ a[role="button"]:active {
     background: var(--color-surface-2);
   }
 
-  /* The inline backdrop-filter LiquidGlass writes cannot be overridden
-     from CSS, so the component reads this same media query in JS and
-     drops the filter itself. This only has to make the fill opaque. */
-  .liquid {
-    background: var(--color-surface-1);
-  }
+
 
   .scrim-radial {
     background: var(--color-void);
@@ -383,8 +378,7 @@ a[role="button"]:active {
 
 @media (prefers-contrast: more) {
   .glass,
-  .plate,
-  .liquid {
+  .plate {
     background: var(--color-void);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -396,3 +390,36 @@ a[role="button"]:active {
     color: var(--color-ink-1);
   }
 }
+
+/* ============================================================
+   Liquid Glass Utilities
+   ============================================================ */
+
+.liquid-glass-surface {
+  background: rgba(10, 10, 11, 0.4);
+  backdrop-filter: blur(12px) url(#liquid-glass-filter);
+  -webkit-backdrop-filter: blur(12px) url(#liquid-glass-filter);
+  /* Specular inner glow */
+  box-shadow: 
+    inset 0 1px 3px rgba(255, 255, 255, 0.15),
+    inset 0 -1px 4px rgba(0, 0, 0, 0.5),
+    0 10px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.liquid-glass-text {
+  filter: url(#liquid-glass-text-filter);
+  /* Subtle glow to emulate light catching the liquid text */
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
+.glass-card-light {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 100%);
+  backdrop-filter: blur(16px) url(#smooth-glass-filter);
+  -webkit-backdrop-filter: blur(16px) url(#smooth-glass-filter);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.2);
+}
+

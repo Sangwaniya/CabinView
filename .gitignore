@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# tools/verify-intro.sh compiles the intro modules here. It cleans up after itself on
+# exit, so this only catches the case where it was interrupted mid-run.
+/.intro-verify/
+__pycache__/
+
+# Custom Ignore for clean repo
+screenshot*.png
+dom_dump.json
+test.js
+test_ui.js
+check_dom.js
+dump_dom.js
+original_hero.tsx
+tools/
+AGENTS.md
+CLAUDE.md

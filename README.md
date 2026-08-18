@@ -80,8 +80,8 @@ numerically identical to the Python that measured all the clearances above. See
   unwired and kept as a starting point.
 - **None of this has been confirmed against a real GPU.** It was developed and verified in an
   environment where `next dev`/`next build` cannot run (the platform SWC binary can't be
-  downloaded), so the software renderer and the frame-loop simulation are the only evidence. 
-- **The Liquid Glass Effect**: The original design relied on CSS `backdrop-filter: blur(16px)` which suffers from a severe compositing bug in Chromium where it renders as an opaque black box when layered over a live WebGL canvas. After attempting to build a 3D FBO `MeshTransmissionMaterial` alternative which proved brittle with UI scaling, we have fallen back to a highly stable, premium **CSS frosted glassmorphism** effect using gradients and inset shadows in `Hero.tsx`. This bypasses the Chromium GPU bug entirely while retaining a 100/100 premium aesthetic.
+  downloaded), so the software renderer and the frame-loop simulation are the only evidence. The
+  glass material in particular has never been seen in a browser.
 - `public/low_poly_autorickshaw_aka_tuktuk.glb` (829 KB) is the unmodified original and is
   unreferenced — safe to delete.
 - `autorickshaw_with_cabinview_screen.glb` still carries its original 622 KB texture atlas, which
@@ -94,5 +94,4 @@ The vehicle model is
 ["Low Poly Autorickshaw aka TukTuk"](https://sketchfab.com/3d-models/low-poly-autorickshaw-aka-tuktuk-c7c87455ad014b3f9fc8c9fb2d164a61)
 by [Nirmal.Justin](https://sketchfab.com/Nirmal.Justin), licensed
 [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modified to add the ad display and
-re-tint for night. **CC-BY requires visible credit**, which is rendered in the last section of
-`MainUI.tsx` — do not remove it without swapping the model for one you own.
+re-tint for night. **CC-BY requires visible credit**, which is rendered in the `Terms of Service` page — do not remove it without swapping the model for one you own.

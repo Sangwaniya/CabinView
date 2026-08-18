@@ -10,7 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { AutoRickshaw } from "./AutoRickshaw";
 import { StreetNight } from "./StreetNight";
-import GlassPanel3D from "./GlassPanel3D";
+import PassingText3D from "./PassingText3D";
 import { NIGHT_SKY, NIGHT_SKY_RGB } from "@/lib/night";
 import { scroll } from "./scrollProgress";
 import { intro, landIntro, parkIntro } from "./introProgress";
@@ -341,26 +341,11 @@ export default function Scene() {
     intro.playing = true;
   };
 
-  // Keep publishing scroll progress even though nothing 3D reads it yet — MainUI's
-  // section reveals are on ScrollTrigger, and the scroll phase of the camera is
-  // still to be specified.
   useEffect(() => {
-    const st = ScrollTrigger.create({
-      trigger: document.documentElement,
-      start: "top top",
-      end: "bottom bottom",
-      onUpdate: (self) => {
-        scroll.progress = self.progress;
-        scroll.velocity = self.getVelocity() / 1000;
-      },
-    });
     // Sections mount after this effect on first paint; one refresh settles the
     // measured page height.
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => {
-      cancelAnimationFrame(id);
-      st.kill();
-    };
+    return () => cancelAnimationFrame(id);
   }, []);
 
   return (
@@ -396,6 +381,8 @@ export default function Scene() {
 
             {/* Subtle environment for glass reflections / specular highlights */}
             <Environment preset="night" />
+
+            <PassingText3D />
 
             {/* ──────────────────────────────────────────────────────────────
                 3D Glass Hero Card was removed for stability. 
