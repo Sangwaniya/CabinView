@@ -86,10 +86,10 @@ export default function StarsBackground() {
       starCv.height = Math.max(1, Math.round(sh * dpr));
 
       // Clear canvas with background color on resize
-      sctx.fillStyle = "#0B0B0C"; // Same as CSS body background
-      sctx.fillRect(0, 0, starCv.width, starCv.height);
+      sctx!.fillStyle = "#0B0B0C"; // Same as CSS body background
+      sctx!.fillRect(0, 0, starCv.width, starCv.height);
 
-      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       starProj = (sh / 2) / Math.tan((STAR_FOV * (Math.PI / 180)) / 2);
     }
 
