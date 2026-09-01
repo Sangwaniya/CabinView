@@ -76,9 +76,9 @@ export default function Footer() {
               <a href="#book" className={linkClass}>
                 Book ad space
               </a>
-              <a href="mailto:contact@cabinview.media" className={linkClass}>
+              {/* <a href="mailto:contact@cabinview.media" className={linkClass}>
                 contact@cabinview.media
-              </a>
+              </a> */}
             </nav>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function Footer() {
           <p>
             © {new Date().getFullYear()} Cabin View Media. All rights reserved.
           </p>
-          <p>
+          {/* <p>
             Made with 🫶🏻 by{" "}
             <a
               href="https://sangwan.is-a.dev?r=cabinView"
@@ -102,7 +102,7 @@ export default function Footer() {
             >
               Sangwan <ArrowUpRight />
             </a>
-          </p>
+          </p> */}
         </div>
       </div>
       </div>

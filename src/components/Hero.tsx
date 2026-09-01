@@ -344,7 +344,7 @@ export default function Hero({ onBookDemo }: HeroProps) {
 
               <p
                 data-hero-item
-                className="t-lead mt-8 max-w-xl text-pretty text-ink-2 sm:mt-10"
+                className="t-lead mt-8 text-signal sm:mt-10 whitespace-nowrap inline-block bg-black/50 backdrop-blur-md px-4 py-1 rounded-full"
               >
                 The future of digital out-of-home advertising is here.
               </p>
@@ -388,7 +388,7 @@ export default function Hero({ onBookDemo }: HeroProps) {
           className="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
         >
           <div className="flex flex-col items-center gap-3">
-            <span className="t-eyebrow text-ink-4">Scroll</span>
+            <span className="t-eyebrow text-signal">Scroll</span>
             <span className="relative block h-12 w-px overflow-hidden bg-ink-4/40">
               <span
                 data-scroll-bar
