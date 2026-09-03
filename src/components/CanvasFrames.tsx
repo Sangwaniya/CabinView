@@ -74,6 +74,8 @@ export default function CanvasFrames() {
   const [loadPct, setLoadPct] = useState(isPrecached ? 100 : 0);
   const [isLoaded, setIsLoaded] = useState(isPrecached);
   const [preloaderGone, setPreloaderGone] = useState(isPrecached);
+  const [isIntroActive, setIsIntroActive] = useState(false);
+  const skipIntroRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -88,6 +90,7 @@ export default function CanvasFrames() {
     let introImages = globalFrameCache.introImages;
     let scrollImages = globalFrameCache.scrollImages;
     let loadedCount = 0;
+    let lastDrawnKey = "";
 
     const state = {
       phase: "intro" as "intro" | "scroll",
@@ -96,7 +99,7 @@ export default function CanvasFrames() {
       scrollTarget: 0,
     };
 
-    // Fast, crisp canvas draw
+    // Fast, crisp canvas draw with DPR scaling & centering
     function drawImage(img: HTMLImageElement | undefined) {
       if (!img || !img.complete || img.naturalWidth === 0) return;
 
@@ -122,13 +125,21 @@ export default function CanvasFrames() {
       context!.drawImage(img, ox, oy, dw, dh);
     }
 
-    function render() {
+    function render(force = false) {
       if (state.phase === "intro") {
         const idx = Math.min(Math.max(Math.round(state.introFrame), 0), INTRO_FRAME_COUNT - 1);
-        drawImage(introImages[idx]);
+        const key = `i_${idx}`;
+        if (force || key !== lastDrawnKey) {
+          lastDrawnKey = key;
+          drawImage(introImages[idx]);
+        }
       } else {
         const idx = Math.min(Math.max(Math.round(state.scrollCurrent), 0), SCROLL_FRAME_COUNT - 1);
-        drawImage(scrollImages[idx]);
+        const key = `s_${idx}`;
+        if (force || key !== lastDrawnKey) {
+          lastDrawnKey = key;
+          drawImage(scrollImages[idx]);
+        }
       }
     }
 
@@ -207,6 +218,27 @@ export default function CanvasFrames() {
 
     startPreloading();
 
+    // Skip intro handler exposed to UI
+    const completeIntro = () => {
+      if (isDisposed || intro.finished) return;
+      if (introTween) introTween.kill();
+
+      state.phase = "scroll";
+      state.scrollCurrent = 0;
+      state.scrollTarget = 0;
+      render(true);
+
+      document.body.style.overflow = "";
+      intro.finished = true;
+      landIntro();
+      openHeroGate();
+      setIsIntroActive(false);
+
+      startScrollLoop();
+    };
+
+    skipIntroRef.current = completeIntro;
+
     // Step 2: Smooth Experience Driver
     const startExperience = () => {
       window.scrollTo(0, 0);
@@ -214,34 +246,19 @@ export default function CanvasFrames() {
       // Lock scroll while intro is playing
       document.body.style.overflow = "hidden";
       state.phase = "intro";
+      setIsIntroActive(true);
 
       // 6.7 seconds cinematic intro flight (exact native video speed @ 20fps)
       introTween = gsap.to(state, {
         introFrame: INTRO_FRAME_COUNT - 1,
         duration: 6.7,
         ease: "sine.inOut",
-        onUpdate: render,
-        onComplete: () => {
-          if (isDisposed) return;
-
-          // Transition to scroll phase
-          state.phase = "scroll";
-          state.scrollCurrent = 0;
-          state.scrollTarget = 0;
-          render();
-
-          // Unlock scroll and inform Hero/UI components
-          document.body.style.overflow = "";
-          intro.finished = true;
-          landIntro();
-          openHeroGate();
-
-          startScrollLoop();
-        },
+        onUpdate: () => render(),
+        onComplete: completeIntro,
       });
     };
 
-    // Step 3: Apple-Grade 60/120fps Scroll Loop
+    // Step 3: Apple-Grade 60/120fps Scroll Loop with Snappy Response
     const startScrollLoop = () => {
       const loop = () => {
         if (isDisposed) return;
@@ -250,10 +267,15 @@ export default function CanvasFrames() {
           const p = Math.min(Math.max(scroll.progress, 0), 1);
           state.scrollTarget = p * (SCROLL_FRAME_COUNT - 1);
 
-          // Silky smooth subframe interpolation
-          state.scrollCurrent += (state.scrollTarget - state.scrollCurrent) * 0.12;
-
-          render();
+          // Fast, crisp tracking without sluggish lag
+          const diff = state.scrollTarget - state.scrollCurrent;
+          if (Math.abs(diff) > 0.01) {
+            state.scrollCurrent += diff * 0.35;
+            render();
+          } else if (Math.abs(diff) > 0.0001) {
+            state.scrollCurrent = state.scrollTarget;
+            render();
+          }
         }
 
         animFrameId = requestAnimationFrame(loop);
@@ -266,7 +288,7 @@ export default function CanvasFrames() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = window.innerWidth * dpr;
       canvas.height = window.innerHeight * dpr;
-      render();
+      render(true);
     };
 
     window.addEventListener("resize", handleResize);
@@ -339,6 +361,19 @@ export default function CanvasFrames() {
             </span>
           </div>
         </div>
+      )}
+
+      {/* Skip Intro button during opening flight */}
+      {isIntroActive && (
+        <button
+          type="button"
+          onClick={() => skipIntroRef.current()}
+          className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-md px-4 py-2 text-[0.75rem] font-medium tracking-wide text-ink-2 border border-white/10 hover:border-signal/50 hover:text-ink-1 hover:bg-black/80 transition-all duration-300 pointer-events-auto shadow-lg"
+          aria-label="Skip flight intro directly to cabin"
+        >
+          <span>Skip Intro</span>
+          <span className="text-signal font-semibold">→</span>
+        </button>
       )}
     </>
   );

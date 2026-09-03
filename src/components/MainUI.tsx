@@ -1,6 +1,5 @@
-"use client";
-
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Hero from "@/components/Hero";
@@ -14,9 +13,68 @@ import StickyStack from "@/components/StickyStack";
 import LiquidGlass from "@/components/LiquidGlass";
 import { ArrowUpRight, CheckCircle2, Package, Users } from "lucide-react";
 import StarsBackground from "@/components/StarsBackground";
-import { REVEAL_FROM, REVEAL_TO, registerMotion } from "@/lib/motion";
+import { REVEAL_FROM, REVEAL_TO, registerMotion, EASE_OUT_EXPO, prefersReducedMotion } from "@/lib/motion";
 
 registerMotion();
+
+/**
+ * Universal helper to apply scroll-driven progressive card illumination.
+ * Smoothly interpolates opacity, grayscale, brightness, scale, and glowing border.
+ */
+function applyCardColorState(
+  el: HTMLElement | null,
+  p: number,
+  start: number,
+  end: number,
+  isFirst: boolean = false,
+  glowColor: string = "rgba(255, 179, 64, 0.45)"
+) {
+  if (!el) return;
+
+  if (isFirst) {
+    el.style.opacity = "1";
+    el.style.filter = "grayscale(0%) brightness(1)";
+    el.style.transform = "scale(1)";
+    el.style.borderColor = glowColor;
+    el.style.boxShadow = `0 0 28px ${glowColor.replace("0.45", "0.15")}, inset 0 1px 1px rgba(255, 255, 255, 0.18)`;
+    return;
+  }
+
+  if (p <= start) {
+    el.style.opacity = "0.28";
+    el.style.filter = "grayscale(100%) brightness(0.5)";
+    el.style.transform = "scale(0.97)";
+    el.style.borderColor = "rgba(255, 255, 255, 0.06)";
+    el.style.boxShadow = "none";
+    return;
+  }
+
+  if (p >= end) {
+    el.style.opacity = "1";
+    el.style.filter = "grayscale(0%) brightness(1)";
+    el.style.transform = "scale(1)";
+    el.style.borderColor = glowColor;
+    el.style.boxShadow = `0 0 28px ${glowColor.replace("0.45", "0.15")}, inset 0 1px 1px rgba(255, 255, 255, 0.18)`;
+    return;
+  }
+
+  const raw = (p - start) / (end - start);
+  const t = Math.max(0, Math.min(1, raw));
+  const eased = t * t * (3 - 2 * t);
+
+  const opacity = 0.28 + 0.72 * eased;
+  const grayscale = (1 - eased) * 100;
+  const brightness = 0.5 + 0.5 * eased;
+  const scale = 0.97 + 0.03 * eased;
+
+  el.style.opacity = opacity.toFixed(3);
+  el.style.filter = `grayscale(${grayscale.toFixed(1)}%) brightness(${brightness.toFixed(2)})`;
+  el.style.transform = `scale(${scale.toFixed(4)})`;
+  el.style.borderColor = eased > 0.35 ? glowColor : "rgba(255, 255, 255, 0.06)";
+  el.style.boxShadow = eased > 0.35
+    ? `0 0 ${Math.round(28 * eased)}px ${glowColor.replace("0.45", (0.15 * eased).toFixed(2))}`
+    : "none";
+}
 
 /* ============================================================
    The page copy, laid over the 3D cabin.
@@ -90,15 +148,15 @@ export default function MainUI() {
       <Hero onBookDemo={openModal} />
 
       <CaptiveAudience />
-      <CampaignStats />
+      <CampaignStats onBookInventory={openModal} />
 
       <div className="pointer-events-auto">
         <StickyStack
           backLabel="Hardware and technology"
           frontLabel="Book advertising space"
           frontId="book"
-          soloDwell={0.6}
-          lockedDwell={2.0}
+          soloDwell={1.2}
+          lockedDwell={0.8}
           useCustomPhysics
           frontContainsGlass
           frontBackground={<StarsBackground />}
@@ -106,8 +164,6 @@ export default function MainUI() {
           front={<OfferPanel onSchedule={openModal} />}
         />
       </div>
-
-      <Colophon />
 
       <LeadGenModal isOpen={isModalOpen} onClose={closeModal} />
     </div>
@@ -189,21 +245,79 @@ function useBlockReveal<T extends HTMLElement>() {
 
 function CaptiveAudience() {
   const triggerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const eyebrowRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const ctx = gsap.context(() => {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (still) return;
+
+      // Entrance motion for "The captive audience" header as it comes into focus
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: trigger,
+          start: "top 75%",
+          end: "top 20%",
+          toggleActions: "play reverse play reverse",
+        },
+      });
+
+      if (cardRef.current) {
+        tl.fromTo(
+          cardRef.current,
+          { opacity: 0.4, y: 32, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: EASE_OUT_EXPO },
+          0,
+        );
+      }
+
+      if (eyebrowRef.current) {
+        tl.fromTo(
+          eyebrowRef.current,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.7, ease: EASE_OUT_EXPO },
+          0.1,
+        );
+      }
+
+      if (titleRef.current) {
+        tl.fromTo(
+          titleRef.current,
+          { opacity: 0, y: 24 },
+          { opacity: 1, y: 0, duration: 0.85, ease: EASE_OUT_EXPO },
+          0.18,
+        );
+      }
+    }, triggerRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <div ref={triggerRef} className="relative w-full h-[400svh] pointer-events-auto">
+    <div ref={triggerRef} className="relative w-full h-[240vh] sm:h-[280vh] pointer-events-auto">
       <section
         id="audience"
         aria-label="The captive audience"
         className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-6 sm:px-8"
       >
         <div className="relative mx-auto w-full max-w-4xl">
-          <div className="scrim-radial p-8 sm:p-12 text-center flex flex-col items-center rounded-3xl">
-            <div className="mb-6">
+          <div
+            ref={cardRef}
+            className="scrim-radial p-8 sm:p-12 text-center flex flex-col items-center rounded-3xl will-change-[transform,opacity]"
+          >
+            <div ref={eyebrowRef} className="mb-6 will-change-[transform,opacity]">
               <span className="t-eyebrow text-signal">The captive audience</span>
             </div>
 
-            <h2 className="t-h2 mb-16 text-balance text-ink-1 sm:mb-24 liquid-glass-text">
+            <h2
+              ref={titleRef}
+              className="t-h2 mb-10 text-balance text-ink-1 sm:mb-16 will-change-[transform,opacity]"
+            >
               20 Minutes of
               <br />
               Absolute Focus.
@@ -216,6 +330,9 @@ function CaptiveAudience() {
               start="top top"
               end="bottom bottom"
               pin={false}
+              startAt={0.06}
+              endAt={0.88}
+              spread={3.2}
             />
           </div>
         </div>
@@ -224,157 +341,305 @@ function CaptiveAudience() {
   );
 }
 
-function CampaignStats() {
+function CampaignStats({ onBookInventory }: { onBookInventory?: () => void }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const card1Ref = useRef<HTMLDivElement>(null);
+  const card2Ref = useRef<HTMLDivElement>(null);
+  const card3Ref = useRef<HTMLDivElement>(null);
+  const card4Ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const stage = stageRef.current;
+    if (!container || !stage) return;
+
+    const still = prefersReducedMotion();
+
+    const ctx = gsap.context(() => {
+      // 1. Entrance animation: cards come in centre with smooth upward motion & scale
+      if (!still) {
+        gsap.fromTo(
+          stage,
+          { opacity: 0, y: 100, scale: 0.92 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: container,
+              start: "top 85%",
+              end: "top 18%",
+              scrub: 0.25,
+            },
+          }
+        );
+      }
+
+      // 2. Progressive card illumination one by one
+      const updateCards = (p: number) => {
+        // Card 1: Colorized from start
+        applyCardColorState(card1Ref.current, p, 0.0, 0.05, true, "rgba(255, 179, 64, 0.45)");
+        // Card 2: Colorizes from 0.08 to 0.35
+        applyCardColorState(card2Ref.current, p, 0.08, 0.35, false, "rgba(255, 179, 64, 0.45)");
+        // Card 3: Colorizes from 0.38 to 0.65
+        applyCardColorState(card3Ref.current, p, 0.38, 0.65, false, "rgba(255, 179, 64, 0.45)");
+        // Card 4: Colorizes from 0.68 to 0.95 (emerald accent)
+        applyCardColorState(card4Ref.current, p, 0.68, 0.95, false, "rgba(37, 211, 102, 0.45)");
+      };
+
+      const trigger = ScrollTrigger.create({
+        trigger: container,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: still ? true : 0.2,
+        onUpdate: (self) => {
+          updateCards(self.progress);
+        },
+      });
+
+      updateCards(trigger.progress);
+    }, container);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section aria-label="Campaign Statistics" className="relative px-6 mt-40 pb-32 pointer-events-auto sm:px-8 sm:mt-64 sm:pb-40">
-      <div className="w-full max-w-4xl mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-16">
-          
-          {/* CARD 1: Average Ride Duration */}
-          <div className="glass-card-light rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <span className="t-eyebrow text-white/70">AVERAGE RIDE DURATION</span>
-                <ArrowUpRight className="w-5 h-5 text-signal" />
-              </div>
-              <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                20 <span className="text-2xl text-white/70">min</span>
-              </div>
-            </div>
+    <div
+      ref={containerRef}
+      className="relative w-full h-[250vh] sm:h-[280vh] pointer-events-auto"
+    >
+      <section
+        aria-label="Campaign Statistics"
+        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-4 sm:px-8 overflow-hidden"
+      >
+        <div ref={stageRef} className="w-full max-w-4xl mx-auto will-change-transform">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-8">
             
-            {/* Chart mockup */}
-            <div className="flex items-end gap-1 h-16 mb-4">
-              {[40, 60, 45, 80, 50, 70, 90, 65, 85, 100, 75, 95, 60, 80, 55, 90].map((h, i) => (
-                <div key={i} className="flex-1 bg-signal/80 rounded-t-sm" style={{ height: `${h}%` }} />
-              ))}
-            </div>
-            
-            {/* Progress bar area */}
-            <div className="flex items-center justify-between text-xs font-medium text-white/90 bg-white/10 rounded-full px-4 py-2 mt-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-signal" />
-                Absolute Focus
-              </div>
-              <span className="text-white/60">High Engagement</span>
-            </div>
-          </div>
-
-          {/* CARD 2: Viewable Impressions */}
-          <div className="glass-card-light rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <span className="t-eyebrow text-white/70">VIEWABLE IMPRESSIONS</span>
-                <ArrowUpRight className="w-5 h-5 text-signal" />
-              </div>
-              <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                100%
-              </div>
-            </div>
-            
-            <div className="flex items-center justify-between text-xs text-white/80 bg-white/5 border border-white/10 rounded-full px-4 py-2.5 mb-6 shadow-inner">
-              <span>Guaranteed Delivery</span>
-              <span className="text-white">Zero ad-blockers</span>
-            </div>
-
-            {/* Slider mockup */}
-            <div className="flex items-center gap-3 bg-white/5 rounded-full p-2 border border-white/5">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-white">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <div className="flex-1 h-3 bg-black/20 rounded-full overflow-hidden flex">
-                 <div className="h-full bg-signal/80 w-full" style={{ boxShadow: '0 0 10px rgba(255,179,64,0.5)' }}></div>
-              </div>
-            </div>
-          </div>
-
-          {/* CARD 3: Skip Buttons */}
-          <div className="glass-card-light rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <span className="t-eyebrow text-white/70">SKIP BUTTONS</span>
-                <ArrowUpRight className="w-5 h-5 text-signal" />
-              </div>
-              <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                0
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-4 mb-6 mt-auto">
-              <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/10">
-                 <Package className="w-5 h-5 text-white/70" />
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2 text-sm text-white/70">
-                  <div className="w-1.5 h-1.5 rounded-full bg-red-500" /> Unskippable Format
+            {/* CARD 1: Average Ride Duration */}
+            <div
+              ref={card1Ref}
+              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+            >
+              <div>
+                <div className="flex justify-between items-start mb-2">
+                  <span className="t-eyebrow text-white/70">AVERAGE RIDE DURATION</span>
+                  <ArrowUpRight className="w-5 h-5 text-signal" />
                 </div>
-                <div className="text-white font-medium text-sm mt-0.5">Immersive, Full-screen</div>
-              </div>
-            </div>
-
-            <div className="mt-6">
-              <button 
-                onClick={() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' })}
-                className="w-full py-3.5 bg-gradient-to-b from-white/10 to-white/5 border border-white/20 rounded-full text-white font-medium text-sm hover:bg-white/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-              >
-                Book Inventory
-              </button>
-            </div>
-          </div>
-
-          {/* CARD 4: Active Fleet */}
-          <div className="glass-card-light rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-start mb-2">
-                <span className="t-eyebrow text-white/70">ACTIVE SCREENS</span>
-                <ArrowUpRight className="w-5 h-5 text-signal" />
-              </div>
-              <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                500+ <span className="text-2xl text-white/70">Autos</span>
-              </div>
-            </div>
-            
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-white/90 bg-white/10 border border-white/10 rounded-full px-4 py-2 self-start mb-8 mt-auto">
-              <div className="w-1.5 h-1.5 rounded-full bg-whatsapp shadow-[0_0_8px_rgba(37,211,102,0.8)]" />
-              All Live & Reporting
-            </div>
-
-            {/* Avatars mockup */}
-            <div className="flex items-center mt-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/10 -ml-2 first:ml-0 flex items-center justify-center backdrop-blur-md">
-                  <Users className="w-4 h-4 text-white/60" />
+                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                  20 <span className="text-2xl text-white/70">min</span>
                 </div>
-              ))}
-              <div className="w-10 h-10 rounded-full bg-black/40 border-2 border-white/10 -ml-2 flex items-center justify-center text-xs font-medium text-white backdrop-blur-md">
-                +496
+              </div>
+              
+              {/* Chart mockup */}
+              <div className="flex items-end gap-1 h-16 mb-4">
+                {[40, 60, 45, 80, 50, 70, 90, 65, 85, 100, 75, 95, 60, 80, 55, 90].map((h, i) => (
+                  <div key={i} className="flex-1 bg-signal/80 rounded-t-sm" style={{ height: `${h}%` }} />
+                ))}
+              </div>
+              
+              {/* Progress bar area */}
+              <div className="flex items-center justify-between text-xs font-medium text-white/90 bg-white/10 rounded-full px-4 py-2 mt-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-signal" />
+                  Absolute Focus
+                </div>
+                <span className="text-white/60">High Engagement</span>
               </div>
             </div>
-          </div>
 
+            {/* CARD 2: Viewable Impressions */}
+            <div
+              ref={card2Ref}
+              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+            >
+              <div>
+                <div className="flex justify-between items-start mb-2">
+                  <span className="t-eyebrow text-white/70">VIEWABLE IMPRESSIONS</span>
+                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                </div>
+                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                  100%
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between text-xs text-white/80 bg-white/5 border border-white/10 rounded-full px-4 py-2.5 mb-6 shadow-inner">
+                <span>Guaranteed Delivery</span>
+                <span className="text-white">Zero ad-blockers</span>
+              </div>
+
+              {/* Slider mockup */}
+              <div className="flex items-center gap-3 bg-white/5 rounded-full p-2 border border-white/5">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-white">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+                <div className="flex-1 h-3 bg-black/20 rounded-full overflow-hidden flex">
+                   <div className="h-full bg-signal/80 w-full" style={{ boxShadow: '0 0 10px rgba(255,179,64,0.5)' }}></div>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 3: Skip Buttons */}
+            <div
+              ref={card3Ref}
+              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+            >
+              <div>
+                <div className="flex justify-between items-start mb-2">
+                  <span className="t-eyebrow text-white/70">SKIP BUTTONS</span>
+                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                </div>
+                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                  0
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-4 mb-6 mt-auto">
+                <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/10">
+                   <Package className="w-5 h-5 text-white/70" />
+                </div>
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2 text-sm text-white/70">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-500" /> Unskippable Format
+                  </div>
+                  <div className="text-white font-medium text-sm mt-0.5">Immersive, Full-screen</div>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <button 
+                  type="button"
+                  onClick={onBookInventory || (() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' }))}
+                  className="w-full py-3.5 bg-gradient-to-b from-white/10 to-white/5 border border-white/20 rounded-full text-white font-medium text-sm hover:bg-white/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                >
+                  Book Inventory
+                </button>
+              </div>
+            </div>
+
+            {/* CARD 4: Active Fleet */}
+            <div
+              ref={card4Ref}
+              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+            >
+              <div>
+                <div className="flex justify-between items-start mb-2">
+                  <span className="t-eyebrow text-white/70">ACTIVE SCREENS</span>
+                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                </div>
+                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                  350+ <span className="text-2xl text-white/70">Autos</span>
+                </div>
+              </div>
+              
+              <div className="inline-flex items-center gap-2 text-xs font-medium text-white/90 bg-white/10 border border-white/10 rounded-full px-4 py-2 self-start mb-8 mt-auto">
+                <div className="w-1.5 h-1.5 rounded-full bg-whatsapp shadow-[0_0_8px_rgba(37,211,102,0.8)]" />
+                All Live & Reporting
+              </div>
+
+              {/* Avatars mockup */}
+              <div className="flex items-center mt-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/10 -ml-2 first:ml-0 flex items-center justify-center backdrop-blur-md">
+                    <Users className="w-4 h-4 text-white/60" />
+                  </div>
+                ))}
+                <div className="w-10 h-10 rounded-full bg-black/40 border-2 border-white/10 -ml-2 flex items-center justify-center text-xs font-medium text-white backdrop-blur-md">
+                  +346
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
 /* ============================================================
-   SECTION 3 — Hardware & Tech. The pinned back panel.
+   SECTION 3 — Hardware & Tech. Pinned back panel with 3 cards.
    ============================================================ */
 
 function HardwarePanel() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const card1Ref = useRef<HTMLDivElement>(null);
+  const card2Ref = useRef<HTMLDivElement>(null);
+  const card3Ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const stage = stageRef.current;
+    if (!container || !stage) return;
+
+    const still = prefersReducedMotion();
+    // Locate the parent StickyStack wrapper for synced scroll tracking
+    const stackWrapper = container.closest<HTMLElement>("[style*='--stack-h']") || container;
+
+    const ctx = gsap.context(() => {
+      // 1. Entrance animation: cards come in centre with smooth upward motion & scale
+      if (!still) {
+        gsap.fromTo(
+          stage,
+          { opacity: 0, y: 90, scale: 0.94 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: stackWrapper,
+              start: "top 85%",
+              end: "top 18%",
+              scrub: 0.25,
+            },
+          }
+        );
+      }
+
+      // 2. Progressive card illumination during solo dwell
+      // soloDwell is 1.2 out of 3.0 total stack height = 0.40 progress span
+      const updateCards = (p: number) => {
+        const localP = Math.min(1, p / 0.40);
+
+        // Card 1: Colorized from start
+        applyCardColorState(card1Ref.current, localP, 0.0, 0.05, true, "rgba(255, 179, 64, 0.45)");
+        // Card 2: Colorizes from 0.12 to 0.48
+        applyCardColorState(card2Ref.current, localP, 0.12, 0.48, false, "rgba(255, 179, 64, 0.45)");
+        // Card 3: Colorizes from 0.52 to 0.88
+        applyCardColorState(card3Ref.current, localP, 0.52, 0.88, false, "rgba(255, 179, 64, 0.45)");
+      };
+
+      const trigger = ScrollTrigger.create({
+        trigger: stackWrapper,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: still ? true : 0.2,
+        onUpdate: (self) => {
+          updateCards(self.progress);
+        },
+      });
+
+      updateCards(trigger.progress);
+    }, container);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
-    // `id` sits on the panel rather than on StickyStack's wrapper because the
-    // wrapper spans 3.1 viewports — jumping to its top is exactly right, and
-    // that is where this element resolves to, since it is inside the first
-    // sticky child.
-    <div id="hardware" className="relative px-6 sm:px-8">
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-        {/* --- Copy --- */}
-        <div className="scrim-radial p-8 sm:p-12 flex flex-col justify-center rounded-[2rem]">
+    <div ref={containerRef} id="hardware" className="relative px-6 sm:px-8">
+      <div ref={stageRef} className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 will-change-transform">
+        {/* --- CARD 1: Copy & Tech Specs --- */}
+        <div
+          ref={card1Ref}
+          className="scrim-radial p-6 sm:p-12 flex flex-col justify-center rounded-[2rem] border border-white/10 transition-[border-color,box-shadow] duration-200"
+        >
           <span className="t-eyebrow mb-6 block text-signal">
             Hardware &amp; technology
           </span>
-          <h2 className="t-h2 mb-8 text-balance text-ink-1 liquid-glass-text">
+          <h2 className="t-h2 mb-6 text-balance text-ink-1">
             Cinema in the
             <br />
             Backseat.
@@ -384,7 +649,7 @@ function HardwarePanel() {
             for the passenger&rsquo;s eye line. No buffering, no pixelation.
           </p>
 
-          <ul className="mt-12 flex flex-col gap-px overflow-hidden rounded-[1.25rem] bg-white/[0.055]">
+          <ul className="mt-10 flex flex-col gap-px overflow-hidden rounded-[1.25rem] bg-white/[0.055]">
             {SPECS.map((row) => (
               <li
                 key={row.spec}
@@ -399,13 +664,11 @@ function HardwarePanel() {
           </ul>
         </div>
 
-        {/* --- The screen itself and exterior ad placement. --- */}
-        <div className="flex flex-col gap-8">
-          <div className="relative">
-            <div className="plate glass-edge rounded-[1.5rem] relative aspect-16/10 overflow-hidden shadow-2xl">
-              {/* Screen content stand-in. Swap for the real creative or a
-                  looping video when assets land — this is the same slot the
-                  3D screen in the cabin shows. */}
+        {/* --- The screen itself and exterior ad placement --- */}
+        <div className="flex flex-col gap-6 sm:gap-8">
+          {/* --- CARD 2: Full-motion video screen --- */}
+          <div ref={card2Ref} className="relative transition-[border-color,box-shadow] duration-200 rounded-[1.5rem]">
+            <div className="plate glass-edge rounded-[1.5rem] relative aspect-16/10 overflow-hidden shadow-2xl border border-white/10">
               <div
                 className="absolute inset-0"
                 style={{
@@ -413,9 +676,6 @@ function HardwarePanel() {
                     "radial-gradient(130% 100% at 22% 12%, rgba(255,179,64,0.3) 0%, rgba(255,179,64,0.07) 38%, transparent 68%), linear-gradient(150deg, #1a1a1d 0%, #0a0a0b 100%)",
                 }}
               />
-              {/* Specular sweep — the reflection off a real glass front.
-                  Static, angled, low opacity; a moving one would compete with
-                  the panel's own entrance. */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0"
@@ -434,16 +694,18 @@ function HardwarePanel() {
               </div>
             </div>
 
-            {/* Mount cue: implies the screen is fixed to something, which is what
-                makes it read as installed hardware rather than a floating slab. */}
+            {/* Mount cue */}
             <div
               aria-hidden="true"
               className="mx-auto h-8 w-24 rounded-b-[0.75rem] bg-gradient-to-b from-white/[0.055] to-transparent"
             />
           </div>
 
-          {/* --- Exterior Ad Poster --- */}
-          <div className="plate glass-edge rounded-[1.5rem] relative overflow-hidden shadow-2xl p-6 sm:p-8 -mt-12 z-20 mx-4 sm:mx-8">
+          {/* --- CARD 3: Exterior Ad Poster --- */}
+          <div
+            ref={card3Ref}
+            className="plate glass-edge rounded-[1.5rem] relative overflow-hidden shadow-2xl p-6 sm:p-8 mt-4 sm:-mt-12 z-20 mx-0 sm:mx-8 border border-white/10 transition-[border-color,box-shadow] duration-200"
+          >
             <div
               className="absolute inset-0 opacity-50 pointer-events-none"
               style={{
@@ -456,7 +718,7 @@ function HardwarePanel() {
                 City-Wide Visibility
               </span>
               <p className="text-[0.9375rem] text-ink-2 leading-relaxed">
-                Extend your reach beyond the cabin. Every ride features a high-visibility static poster on the vehicle's exterior, turning it into a moving billboard that captures the attention of the entire city.
+                Extend your reach beyond the cabin. Every ride features a high-visibility static poster on the vehicle&apos;s exterior, turning it into a moving billboard that captures the attention of the entire city.
               </p>
             </div>
           </div>
@@ -474,14 +736,6 @@ function OfferPanel({ onSchedule }: { onSchedule: () => void }) {
   return (
     <div className="relative px-6 sm:px-8">
       <div className="relative mx-auto max-w-3xl">
-        {/* The one card on the page, and real liquid glass. The front panel is
-            `position: sticky` and StickyStack runs no transform on it once
-            seated, so it is genuinely stationary while visible — which is the
-            condition glass requires. Every other surface here is `.plate`.
-
-            Outside Chromium this degrades to blur(10px); with reduced
-            transparency it becomes an opaque plate. Both are handled in
-            LiquidGlass and globals.css, not here. */}
         <LiquidGlass
           className="glass glass-edge rounded-[2rem] px-7 py-14 text-center sm:px-14 sm:py-20 shadow-2xl"
         >
@@ -489,10 +743,7 @@ function OfferPanel({ onSchedule }: { onSchedule: () => void }) {
             Own the inventory
           </span>
 
-          {/* No gradient text: this headline lives inside a filter-animated
-              subtree, and `background-clip: text` under an animated `filter`
-              renders blank in WebKit. The couplet carries itself. */}
-          <h2 className="t-h2 mb-8 text-balance text-ink-1 liquid-glass-text">
+          <h2 className="t-h2 mb-8 text-balance text-ink-1">
             Own the Fleet.
             <br />
             Own the City.
@@ -542,25 +793,4 @@ function OfferPanel({ onSchedule }: { onSchedule: () => void }) {
   );
 }
 
-/* ============================================================
-   Colophon.
 
-   Two jobs, and it is worth being explicit about both.
-
-   1. The model credit. Required by the licence — CC-BY-4.0 needs
-      visible credit plus a link to the source and to the licence, and
-      a note of what was changed. Values are taken verbatim from the
-      GLB's own asset.extras. DO NOT REMOVE without swapping the GLB
-      for one we own.
-
-   2. A normal-flow block after the sticky stack. Without one, the
-      final panel unpins against the document end and the last scroll
-      feels like hitting a wall. The site footer follows this in
-      layout.tsx, but this block is what absorbs the release.
-   ============================================================ */
-
-function Colophon() {
-  return (
-    <section className="relative px-6 py-20 pointer-events-auto sm:px-8" />
-  );
-}

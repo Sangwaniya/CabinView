@@ -171,24 +171,40 @@ export default function StarsBackground() {
 
     let lastTime = 0;
     let animationFrameId: number;
+    let isVisible = false;
 
     function loop(now: number) {
+      if (!isVisible) return;
       const dt = now - lastTime;
       lastTime = now;
       drawStars(dt);
       animationFrameId = requestAnimationFrame(loop);
     }
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const nextVisible = entry.isIntersecting;
+        if (nextVisible && !isVisible) {
+          isVisible = true;
+          lastTime = performance.now();
+          animationFrameId = requestAnimationFrame(loop);
+        } else if (!nextVisible && isVisible) {
+          isVisible = false;
+          cancelAnimationFrame(animationFrameId);
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(starCv);
+
     window.addEventListener("resize", fit);
 
     seedStars();
     fit();
-    animationFrameId = requestAnimationFrame((now) => {
-      lastTime = now;
-      loop(now);
-    });
 
     return () => {
+      observer.disconnect();
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", fit);
       cancelAnimationFrame(animationFrameId);

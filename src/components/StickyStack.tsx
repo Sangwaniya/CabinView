@@ -242,40 +242,19 @@ export default function StickyStack({
 
       if (frontInnerRef.current) {
         if (useCustomPhysics) {
-          // Bypassing GSAP timelines for frontInnerRef to use custom buttery physics
-          let targetProgress = 0;
-          let currentProgress = 0;
-          
           const power3Out = (t: number) => 1 - Math.pow(1 - t, 3);
           const power3In = (t: number) => Math.pow(t, 3);
-          
-          ScrollTrigger.create({
-            trigger: wrapper,
-            start: "top bottom",
-            end: "bottom top",
-            onUpdate: (self) => {
-              targetProgress = self.progress;
-            }
-          });
 
-          const tick = () => {
-            currentProgress += (targetProgress - currentProgress) * 0.08;
-            
-            // Map progress across the entire StickyStack wrapper scroll distance
-            // 0 -> 1 total progress.
-            // Fast come in during coverStart -> coverEnd
-            // Stay in center during the rest
-            // Fast scroll up at the very end
-            const START = coverStart * 0.7; 
+          const updateFrontPanel = (p: number) => {
+            const START = coverStart * 0.7;
             const IN_END = coverEnd;
             const HOLD_END = 0.85;
             const OUT_END = 0.98;
-            
-            const p = currentProgress;
+
             let y = -1;
             let scale = 0.95;
             let opacity = 0;
-            
+
             if (p < START) {
               y = 1;
               opacity = 0;
@@ -284,7 +263,7 @@ export default function StickyStack({
               const eased = power3Out(t);
               y = 1 - eased;
               opacity = eased;
-              scale = 0.95 + (eased * 0.05);
+              scale = 0.95 + eased * 0.05;
             } else if (p < HOLD_END) {
               y = 0;
               opacity = 1;
@@ -294,20 +273,30 @@ export default function StickyStack({
               const eased = power3In(t);
               y = -(eased * 1);
               opacity = 1 - eased;
-              scale = 1 - (eased * 0.05);
+              scale = 1 - eased * 0.05;
             } else {
               y = -1;
               opacity = 0;
             }
-            
+
             if (frontInnerRef.current) {
               frontInnerRef.current.style.opacity = opacity.toString();
               frontInnerRef.current.style.transform = `translateY(${y * 100}%) scale(${scale})`;
             }
-            
-            (frontInnerRef.current as any)._rafId = requestAnimationFrame(tick);
           };
-          tick();
+
+          const stackTrigger = ScrollTrigger.create({
+            trigger: wrapper,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: still ? true : 0.2,
+            onUpdate: (self) => {
+              updateFrontPanel(self.progress);
+            },
+          });
+
+          // Initial update
+          updateFrontPanel(stackTrigger.progress);
         } else if (frontContainsGlass) {
           // Scale only — see the `frontContainsGlass` docs. Under reduced motion
           // even the scale goes, which leaves the frontInner wrapper completely
@@ -352,9 +341,6 @@ export default function StickyStack({
     ScrollTrigger.refresh();
 
     return () => {
-      if (frontInnerRef.current && (frontInnerRef.current as any)._rafId) {
-        cancelAnimationFrame((frontInnerRef.current as any)._rafId);
-      }
       ctx.revert();
     };
   }, [wrapperVh, soloDwell, lockedDwell, frontContainsGlass, useCustomPhysics]);

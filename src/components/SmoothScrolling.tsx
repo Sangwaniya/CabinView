@@ -27,18 +27,20 @@ export default function SmoothScrolling({ children }: { children: React.ReactNod
 
     const lenis = new Lenis({
       lerp: 0.1,
-      wheelMultiplier: 1,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.5,
       smoothWheel: true,
-      // Touch devices already have native momentum; hijacking it feels worse.
       syncTouch: false,
     });
     lenisRef.current = lenis;
+    (window as any).lenis = lenis;
 
     lenis.on("scroll", ScrollTrigger.update);
 
     const raf = (time: number) => lenis.raf(time * 1000); // gsap ticker is in seconds
     gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
+    // Smooth frame drops without stalling or dropping frames
+    gsap.ticker.lagSmoothing(500, 33);
 
     return () => {
       gsap.ticker.remove(raf);

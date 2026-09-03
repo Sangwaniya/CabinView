@@ -57,6 +57,11 @@ export function registerMotion() {
   CustomEase.create(EASE_GLIDE, "0.32,0.72,0,1");
 }
 
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /* ------------------------------------------------------------
    Settles. The sibling design project expresses these as springs;
    GSAP has no spring solver, so they are matched analytically

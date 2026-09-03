@@ -60,6 +60,9 @@ export const metadata: Metadata = {
     description:
       "Hyper-conversion screens inside auto-rickshaws and cabs. Twenty minutes of undivided passenger attention, city-wide.",
   },
+  alternates: {
+    canonical: "https://cabinview.media",
+  },
   robots: { index: true, follow: true },
 };
 

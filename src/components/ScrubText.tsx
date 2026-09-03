@@ -68,9 +68,9 @@ export interface ScrubTextProps {
 export default function ScrubText({
   text,
   className = "",
-  startAt = 0.06,
-  endAt = 0.86,
-  spread = 2.6,
+  startAt = 0.05,
+  endAt = 0.90,
+  spread = 3.2,
   triggerRef,
   start,
   end,
@@ -78,9 +78,7 @@ export default function ScrubText({
 }: ScrubTextProps) {
   const containerRef = useRef<HTMLParagraphElement>(null);
 
-  // Split on whitespace, keeping nothing but the words — the gaps are
-  // re-created as real text nodes below, so the paragraph still wraps
-  // naturally, selects as prose, and is read aloud as one sentence.
+  // Split on whitespace, keeping nothing but the words
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
 
   useEffect(() => {
@@ -94,10 +92,6 @@ export default function ScrubText({
 
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // A NORMALIZED timeline: total duration 1, so a word's window is written
-      // directly as its progress window and the arithmetic below is the same
-      // numbers the design spec states. The ScrollTrigger maps scroll distance
-      // onto it.
       const tl = gsap.timeline({
         paused: true,
         defaults: { ease: "none" },
@@ -114,36 +108,31 @@ export default function ScrubText({
       const step = (endAt - startAt) / words.length;
 
       lit.forEach((el, i) => {
-        const start = startAt + i * step;
-        const end = Math.min(1, start + step * spread);
-        const duration = Math.max(1e-4, end - start);
+        const wordStart = startAt + i * step;
+        const wordEnd = Math.min(1, wordStart + step * spread);
+        const duration = Math.max(1e-4, wordEnd - wordStart);
 
-        // 0.2 is the floor, not 0. Fully transparent words would make the
-        // paragraph's shape appear to grow as it lights, which is disorienting;
-        // a dim floor keeps the block's silhouette stable so only the
-        // brightness changes.
-        //
-        // A 3px lift comes along with it — enough to feel, not enough to
-        // notice, and it keeps the baseline visually intact. Dropped entirely
-        // under reduced motion, where travel is exactly what to remove.
+        // Word base illumination: from subtle dormant to brilliant radiant white
         tl.fromTo(
           el,
           { opacity: 0.2, y: still ? 0 : 3 },
           { opacity: 1, y: 0, duration },
-          start,
+          wordStart,
         );
 
         const ember = embers[i];
         if (ember) {
-          // Triangle wave: rises with the ignition, falls once lit. Two halves
-          // of one window rather than a yoyo, so the peak lands exactly at the
-          // window's midpoint regardless of `spread`.
+          // Vibrant chromatic ignition: word heats up to full glowing amber (1.0), then leaves a warm golden presence (0.25)
           tl.fromTo(
             ember,
-            { opacity: 0 },
-            { opacity: 0.5, duration: duration / 2 },
-            start,
-          ).to(ember, { opacity: 0, duration: duration / 2 }, start + duration / 2);
+            { opacity: 0, scale: 0.96 },
+            { opacity: 1, scale: 1.04, duration: duration * 0.45, ease: "power1.out" },
+            wordStart,
+          ).to(
+            ember,
+            { opacity: 0.25, scale: 1, duration: duration * 0.55, ease: "power1.inOut" },
+            wordStart + duration * 0.45,
+          );
         }
       });
 
@@ -186,7 +175,7 @@ export default function ScrubText({
             <span
               data-ember
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-0 inline-block text-signal opacity-0 will-change-[opacity,transform]"
+              className="pointer-events-none absolute left-0 top-0 inline-block text-signal opacity-0 will-change-[opacity,transform] drop-shadow-[0_0_12px_rgba(255,179,64,0.75)] font-medium"
             >
               {word}
             </span>

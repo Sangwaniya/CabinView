@@ -6,36 +6,12 @@ import { createPortal } from "react-dom";
 import Cal, { getCalApi } from "@calcom/embed-react";
 
 import { EASE_OUT_EXPO, registerMotion } from "@/lib/motion";
+import StarsBackground from "@/components/StarsBackground";
 
 registerMotion();
 
 /* ============================================================
    LeadGenModal — the page's one conversion form.
-
-   RESTYLED, BUT MOSTLY IT WAS THE BEHAVIOUR THAT NEEDED WORK
-   The dialog is the highest-stakes surface on the site and it was
-   missing every affordance a dialog is expected to have: no Escape, no
-   focus trap, no focus restore, no `role="dialog"`, no scroll lock, and
-   an unlabelled backdrop that swallowed the page. All of that is here
-   now, and none of it is optional — a keyboard user who tabs out of an
-   open modal into the page behind it is simply lost.
-
-   WHY IT IS `.glass` AND NOT LiquidGlass
-   The dialog is fixed and stationary, so refraction would be legitimate
-   — but the backdrop it would sample is a near-opaque scrim, and
-   refracting a flat wash produces nothing at all except cost. The
-   scrim itself carries the blur; the card sits on it as a plate.
-
-   Z-INDEX
-   z-90: above the header (z-50), below the preloader (z-100). The
-   preloader has to stay on top because it exists to hide a scene that
-   is not ready, and a dialog cannot be opened before then anyway.
-
-   THE SUBMIT PATHS ARE STILL PLACEHOLDERS
-   `wa.me/1234567890` and the cal.com link are not real. They are left
-   as they were rather than invented, but they are now single named
-   constants instead of inline strings, so there is exactly one place to
-   change when the real ones arrive.
    ============================================================ */
 
 /** TODO: replace with the real business number before launch. */
@@ -69,7 +45,8 @@ export default function LeadGenModal({ isOpen, onClose }: LeadGenModalProps) {
     (async function () {
       const cal = await getCalApi({});
       cal("ui", {
-        styles: { branding: { brandColor: "#000000" } },
+        theme: "dark",
+        styles: { branding: { brandColor: "#ffb340" } },
         hideEventTypeDetails: false,
         layout: "month_view",
       });
@@ -215,15 +192,19 @@ export default function LeadGenModal({ isOpen, onClose }: LeadGenModalProps) {
         aria-labelledby={titleId}
         aria-describedby={descId}
         data-lenis-prevent="true"
-        // `.glass` is legitimate here: fixed, and stationary once the entrance
-        // has finished. `max-h` plus `overflow-y-auto` because a 3-field form
-        // plus two buttons does not fit a 360px-tall landscape phone.
-        className={`glass glass-edge relative max-h-[95dvh] w-full ${showCal ? 'max-w-4xl' : 'max-w-md'} overflow-y-auto rounded-[1.75rem] p-7 sm:p-9 transition-[max-width,height] duration-700 ease-out-expo`}
+        className={`glass glass-edge relative max-h-[95dvh] w-full ${showCal ? 'max-w-4xl' : 'max-w-md'} overflow-y-auto rounded-[1.75rem] p-7 sm:p-9 transition-[max-width,height] duration-700 ease-out-expo shadow-2xl border border-white/10`}
       >
+        {/* Starfield Universe Background matching 'Own the inventory' & Footer */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem]">
+          <div className="absolute inset-0 bg-void/[0.90]" />
+          <div className="scrim-radial absolute inset-0" />
+          <StarsBackground />
+        </div>
+
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-5 top-5 flex h-9 w-9 z-10 items-center justify-center rounded-full text-ink-3 transition-colors duration-500 ease-out-expo hover:bg-white/[0.06] hover:text-ink-1"
+          className="absolute right-5 top-5 flex h-9 w-9 z-20 items-center justify-center rounded-full text-ink-3 transition-colors duration-500 ease-out-expo hover:bg-white/[0.06] hover:text-ink-1"
           aria-label="Close dialog"
         >
           <svg
@@ -239,106 +220,108 @@ export default function LeadGenModal({ isOpen, onClose }: LeadGenModalProps) {
           </svg>
         </button>
 
-        {showCal ? (
-          <div className="flex flex-col min-h-[600px] h-[75vh] w-full mt-8">
-            <button
-              type="button"
-              onClick={() => setShowCal(false)}
-              className="mb-6 flex w-fit items-center gap-2 text-[0.9375rem] font-medium tracking-[-0.011em] text-ink-2 transition-colors duration-300 hover:text-ink-1"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19 12H5M12 19l-7-7 7-7" />
-              </svg>
-              Back to form
-            </button>
-            <div className="flex-1 w-full relative">
-              <Cal
-                calLink="sangwaniya"
-                style={{ width: "100%", height: "100%", position: "absolute", inset: 0 }}
-                config={{ 
-                  layout: "month_view",
-                  name: formData.name,
-                  notes: `CabinView Media - ${formData.company ? `Company: ${formData.company}. ` : ''}${formData.goals ? `Details: ${formData.goals}` : ''}`
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <>
-            <span className="t-eyebrow mb-5 block text-signal">Get started</span>
-
-            <h3
-              id={titleId}
-              className="mb-3 pr-10 text-2xl font-medium tracking-[-0.03em] text-ink-1 sm:text-[1.75rem]"
-            >
-              Book a live demo
-            </h3>
-            <p id={descId} className="mb-8 text-[0.9375rem] leading-relaxed text-ink-2">
-              Tell us about your brand and what you want to achieve. We will come
-              back with available inventory and a route plan.
-            </p>
-
-            <div className="mb-9 flex flex-col gap-5">
-              <Field
-                id={`name-${uid}`}
-                name="name"
-                label="Name"
-                placeholder="Sundar Pichai"
-                value={formData.name}
-                onChange={handleChange}
-              />
-              <Field
-                id={`company-${uid}`}
-                name="company"
-                label="Company"
-                placeholder="Gemini Google"
-                value={formData.company}
-                onChange={handleChange}
-              />
-              <Field
-                id={`goals-${uid}`}
-                name="goals"
-                label="What are you looking to promote?"
-                placeholder="App installs, brand awareness…"
-                value={formData.goals}
-                onChange={handleChange}
-                multiline
-              />
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {/* WhatsApp first: it is the path most buyers in this market actually
-                  take. Styled as the quieter of the two all the same, so the page
-                  still expresses a preference for a scheduled call. */}
+        <div className="relative z-10 w-full">
+          {showCal ? (
+            <div className="flex flex-col min-h-[600px] h-[75vh] w-full mt-8">
               <button
                 type="button"
-                onClick={handleWhatsApp}
-                className="flex w-full items-center justify-center gap-2.5 rounded-full bg-white/[0.045] py-3.5 text-[0.9375rem] font-medium tracking-[-0.011em] text-ink-1 shadow-[0_0_0_1px_rgba(37,211,102,0.22)_inset] transition-colors duration-500 ease-out-expo hover:bg-[rgba(37,211,102,0.09)] hover:shadow-[0_0_0_1px_rgba(37,211,102,0.42)_inset]"
+                onClick={() => setShowCal(false)}
+                className="mb-6 flex w-fit items-center gap-2 text-[0.9375rem] font-medium tracking-[-0.011em] text-ink-2 transition-colors duration-300 hover:text-ink-1"
               >
-                Continue on WhatsApp
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                Back to form
               </button>
-              <button
-                type="button"
-                onClick={handleScheduleCall}
-                className="w-full rounded-full bg-ink-1 py-3.5 text-[0.9375rem] font-medium tracking-[-0.011em] text-void shadow-[0_1px_0_0_rgba(255,255,255,0.5)_inset,0_18px_45px_-12px_rgba(255,179,64,0.28)] transition-colors duration-500 ease-out-expo hover:bg-white"
-              >
-                Schedule a call
-              </button>
+              <div className="flex-1 w-full relative">
+                <Cal
+                  calLink="sangwaniya"
+                  style={{ width: "100%", height: "100%", position: "absolute", inset: 0 }}
+                  config={{ 
+                    layout: "month_view",
+                    name: formData.name,
+                    notes: `CabinView Media - ${formData.company ? `Company: ${formData.company}. ` : ''}${formData.goals ? `Details: ${formData.goals}` : ''}`
+                  }}
+                />
+              </div>
             </div>
+          ) : (
+            <>
+              <span className="t-eyebrow mb-5 block text-signal">Get started</span>
 
-            <p className="mt-6 text-center text-[0.75rem] text-ink-3">
-              Opens in a new tab · No spam, ever
-            </p>
-          </>
-        )}
+              <h3
+                id={titleId}
+                className="mb-3 pr-10 text-2xl font-medium tracking-[-0.03em] text-ink-1 sm:text-[1.75rem]"
+              >
+                Book a live demo
+              </h3>
+              <p id={descId} className="mb-8 text-[0.9375rem] leading-relaxed text-ink-2">
+                Tell us about your brand and what you want to achieve. We will come
+                back with available inventory and a route plan.
+              </p>
+
+              <div className="mb-9 flex flex-col gap-5">
+                <Field
+                  id={`name-${uid}`}
+                  name="name"
+                  label="Name"
+                  placeholder="Sundar Pichai"
+                  value={formData.name}
+                  onChange={handleChange}
+                />
+                <Field
+                  id={`company-${uid}`}
+                  name="company"
+                  label="Company"
+                  placeholder="Gemini Google"
+                  value={formData.company}
+                  onChange={handleChange}
+                />
+                <Field
+                  id={`goals-${uid}`}
+                  name="goals"
+                  label="What are you looking to promote?"
+                  placeholder="App installs, brand awareness…"
+                  value={formData.goals}
+                  onChange={handleChange}
+                  multiline
+                />
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {/* WhatsApp first: it is the path most buyers in this market actually
+                    take. Styled as the quieter of the two all the same, so the page
+                    still expresses a preference for a scheduled call. */}
+                <button
+                  type="button"
+                  onClick={handleWhatsApp}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-full bg-white/[0.045] py-3.5 text-[0.9375rem] font-medium tracking-[-0.011em] text-ink-1 shadow-[0_0_0_1px_rgba(37,211,102,0.22)_inset] transition-colors duration-500 ease-out-expo hover:bg-[rgba(37,211,102,0.09)] hover:shadow-[0_0_0_1px_rgba(37,211,102,0.42)_inset]"
+                >
+                  Continue on WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={handleScheduleCall}
+                  className="w-full rounded-full bg-ink-1 py-3.5 text-[0.9375rem] font-medium tracking-[-0.011em] text-void shadow-[0_1px_0_0_rgba(255,255,255,0.5)_inset,0_18px_45px_-12px_rgba(255,179,64,0.28)] transition-colors duration-500 ease-out-expo hover:bg-white"
+                >
+                  Schedule a call
+                </button>
+              </div>
+
+              <p className="mt-6 text-center text-[0.75rem] text-ink-3">
+                Opens in a new tab · No spam, ever
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>,
     document.body

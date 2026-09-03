@@ -204,100 +204,77 @@ export default function Hero({ onBookDemo }: HeroProps) {
             },
           );
         }
-        // Bypassing GSAP ScrollTrigger to guarantee it works flawlessly with Lenis/sticky.
-        // Implementing custom buttery physics: scrub lerping + power3 easing.
-        let targetScroll = window.scrollY;
-        let currentScroll = window.scrollY;
-        
-        const handleScrollEvent = () => {
-          targetScroll = window.scrollY;
-        };
-        (window as any)._heroScrollHandler = handleScrollEvent;
-        window.addEventListener("scroll", handleScrollEvent, { passive: true });
-
+        // Direct, zero-lag ScrollTrigger integration synced with Lenis
         const power3Out = (t: number) => 1 - Math.pow(1 - t, 3);
         const power3In = (t: number) => Math.pow(t, 3);
 
-        const tick = () => {
-          // Lerp for that buttery smooth "scrub" lag
-          currentScroll += (targetScroll - currentScroll) * 0.08;
-          
-          // Scrub over 4000px of scrolling
-          const progress = Math.min(Math.max(currentScroll / 4000, 0), 1);
+        const updateHeroWords = (progress: number) => {
           scroll.progress = progress;
 
           if (scrollLinesRef.current) {
-             const lines = Array.from(scrollLinesRef.current.children) as HTMLElement[];
-             
-             const getWordState = (i: number, p: number) => {
-                const START = i * 0.30;
-                const IN_END = START + 0.12;
-                const HOLD_END = IN_END + 0.15;
-                const OUT_END = HOLD_END + 0.10;
-                
-                const HOLD_Y = -0.2; // Shifts the center hold position slightly upwards
-                
-                if (p < START) return { y: 1, opacity: 0 };
-                
-                // Quickly comes in and decelerates
-                if (p < IN_END) {
-                   const t = (p - START) / 0.12; 
-                   const eased = power3Out(t);
-                   return { y: 1 - eased * (1 - HOLD_Y), opacity: eased };
-                }
-                
-                // Stays in center (now shifted up)
-                if (i === lines.length - 1 || p < HOLD_END) {
-                   return { y: HOLD_Y, opacity: 1 };
-                }
-                
-                // Quickly accelerates and goes up
-                if (p < OUT_END) {
-                   const t = (p - HOLD_END) / 0.10; 
-                   const eased = power3In(t);
-                   return { y: HOLD_Y - eased * (HOLD_Y + 1), opacity: 1 - eased };
-                }
-                
-                return { y: -1, opacity: 0 };
-             };
+            const lines = Array.from(scrollLinesRef.current.children) as HTMLElement[];
 
-             lines.forEach((line, i) => {
-                const state = getWordState(i, progress);
-                line.style.opacity = state.opacity.toString();
-                line.style.transform = `translateY(${state.y * 100}%) scale(${0.95 + (state.opacity * 0.05)})`;
-             });
+            const getWordState = (i: number, p: number) => {
+              const START = i * 0.30;
+              const IN_END = START + 0.12;
+              const HOLD_END = IN_END + 0.15;
+              const OUT_END = HOLD_END + 0.10;
+              const HOLD_Y = -0.15;
+
+              if (p < START) return { y: 1, opacity: 0 };
+              if (p < IN_END) {
+                const t = (p - START) / 0.12;
+                const eased = power3Out(t);
+                return { y: 1 - eased * (1 - HOLD_Y), opacity: eased };
+              }
+              if (i === lines.length - 1 || p < HOLD_END) {
+                return { y: HOLD_Y, opacity: 1 };
+              }
+              if (p < OUT_END) {
+                const t = (p - HOLD_END) / 0.10;
+                const eased = power3In(t);
+                return { y: HOLD_Y - eased * (HOLD_Y + 1), opacity: 1 - eased };
+              }
+              return { y: -1, opacity: 0 };
+            };
+
+            lines.forEach((line, i) => {
+              const state = getWordState(i, progress);
+              line.style.opacity = state.opacity.toString();
+              line.style.transform = `translateY(${state.y * 100}%) scale(${0.95 + state.opacity * 0.05})`;
+            });
           }
 
           if (parallaxRef.current) {
-             let exitProgress = 0;
-             if (progress >= 0.85) {
-                exitProgress = (progress - 0.85) / 0.15;
-             }
-             parallaxRef.current.style.opacity = (1 - exitProgress).toString();
-             parallaxRef.current.style.transform = `translateY(${-(exitProgress * 300)}px)`;
+            let exitProgress = 0;
+            if (progress >= 0.85) {
+              exitProgress = (progress - 0.85) / 0.15;
+            }
+            parallaxRef.current.style.opacity = (1 - exitProgress).toString();
+            parallaxRef.current.style.transform = `translateY(${-(exitProgress * 200)}px)`;
           }
-          
-          (window as any)._heroRafId = requestAnimationFrame(tick);
         };
-        tick();
 
-        // The reveal changed nothing about page height, but the sections below
-        // measure against a layout that only settles once fonts and the canvas
-        // are in. One refresh here is cheap and removes a class of "trigger
-        // fires 200px late" bug.
+        const heroTrigger = ScrollTrigger.create({
+          trigger: section,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: still ? true : 0.2,
+          onUpdate: (self) => {
+            updateHeroWords(self.progress);
+          },
+        });
+
+        // Initialize state at current progress
+        updateHeroWords(heroTrigger.progress);
+
+        // One refresh settles layout measurements
         ScrollTrigger.refresh();
       });
     }, sectionRef);
 
     return () => {
       cancelAnimationFrame(frame);
-      // We must clean up the custom scroll loop because ctx.revert() doesn't!
-      if (typeof window !== 'undefined' && (window as any)._heroScrollHandler) {
-         window.removeEventListener("scroll", (window as any)._heroScrollHandler);
-      }
-      if ((window as any)._heroRafId) {
-         cancelAnimationFrame((window as any)._heroRafId);
-      }
       ctx.revert();
     };
   }, [landed]);
@@ -306,93 +283,90 @@ export default function Hero({ onBookDemo }: HeroProps) {
     <section
       ref={sectionRef}
       aria-label="Introduction"
-      // Tall enough to scroll through the sequence smoothly and slowly
-      className="relative pointer-events-auto"
-      style={{ height: "500vh" }}
+      className="relative pointer-events-auto h-[200vh] sm:h-[240vh]"
     >
       {/* Native CSS sticky for pinning without ScrollTrigger DOM mutations */}
-      <div className="sticky top-0 left-0 w-full h-[100dvh] flex items-center justify-center px-6 py-32 sm:px-8">
+      <div className="sticky top-0 left-0 w-full h-[100dvh] flex items-center justify-center px-4 sm:px-8 overflow-hidden">
         {/* Parallax layer — outer. Written to by the exit scrub. */}
         <div
           ref={parallaxRef}
           className="relative mx-auto w-full max-w-5xl text-center"
         >
-        {/* Hold layer — inner. `.intro-hold` lives here and nowhere else. */}
-        <div ref={holdRef} className="intro-hold flex flex-col items-center">
-          <div 
-            className="relative w-full max-w-4xl p-10 sm:p-20 flex flex-col items-center text-center" 
-            style={{ 
-              opacity: landed ? 1 : 0, 
-              transition: 'opacity 1.2s ease-out'
-            }}
-          >
-            {/* Initial Hero Content (Now Live... & Button) */}
-            <div ref={initialContentRef} className="flex flex-col items-center z-20 relative -translate-y-[15vh] md:-translate-y-[18vh]">
-              {/* Eyebrow. */}
-              <div data-hero-item className="mb-10 sm:mb-12">
-                <span className="plate glass-edge t-eyebrow inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-ink-2">
-                  <span
-                    aria-hidden="true"
-                    className="relative flex h-1.5 w-1.5 items-center justify-center"
-                  >
-                    <span className="absolute h-full w-full rounded-full bg-signal" />
-                    <span className="absolute h-full w-full animate-ping rounded-full bg-signal opacity-60 [animation-duration:2.4s] motion-reduce:animate-none" />
+          {/* Hold layer — inner. `.intro-hold` lives here and nowhere else. */}
+          <div ref={holdRef} className="intro-hold flex flex-col items-center">
+            <div 
+              className="relative w-full max-w-4xl p-6 sm:p-16 flex flex-col items-center text-center" 
+              style={{ 
+                opacity: landed ? 1 : 0, 
+                transition: 'opacity 1.2s ease-out'
+              }}
+            >
+              {/* Initial Hero Content (Now Live... & Button) */}
+              <div ref={initialContentRef} className="flex flex-col items-center z-20 relative -translate-y-[15vh] md:-translate-y-[18vh]">
+                {/* Eyebrow badge */}
+                <div data-hero-item className="mb-6 sm:mb-8">
+                  <span className="plate glass-edge t-eyebrow inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-ink-1 border border-white/10 bg-white/[0.04] shadow-sm">
+                    <span
+                      aria-hidden="true"
+                      className="relative flex h-2 w-2 items-center justify-center"
+                    >
+                      <span className="absolute h-full w-full rounded-full bg-signal" />
+                      <span className="absolute h-full w-full animate-ping rounded-full bg-signal opacity-60 [animation-duration:2s] motion-reduce:animate-none" />
+                    </span>
+                    <span>Live soon across the city</span>
                   </span>
-                  Live soon across the city
-                </span>
-              </div>
+                </div>
 
-              <p
-                data-hero-item
-                className="t-lead mt-8 text-signal sm:mt-10 whitespace-nowrap inline-block bg-black/50 backdrop-blur-md px-4 py-1 rounded-full"
-              >
-                The future of digital out-of-home advertising is here.
-              </p>
-
-              {/* Button hidden to preserve layout height for relative elements */}
-              <div className="mt-12 sm:mt-14 invisible pointer-events-none select-none" aria-hidden="true">
-                <MagneticButton
-                  onClick={onBookDemo}
-                  variant="primary"
-                  icon={<ArrowUpRight />}
+                <p
+                  data-hero-item
+                  className="t-lead text-signal text-center whitespace-normal sm:whitespace-nowrap max-w-[90vw] sm:max-w-none px-6 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/10 shadow-lg"
                 >
-                  Book a Live Demo
-                </MagneticButton>
-              </div>
-            </div>
+                  The future of digital out-of-home advertising is here.
+                </p>
 
-            {/* Scrolling Words overlaying the area BELOW the initial content */}
-            {/* The top-[90%] mask ensures words disappear exactly below the hero block's bottom padding */}
-            <div className="absolute top-[90%] left-0 w-full h-[40vh] flex justify-center overflow-hidden z-10 pointer-events-none">
-              <div ref={scrollLinesRef} className="relative w-full h-full">
-                {LINES.map((line) => (
-                  <span 
-                    data-scroll-line 
-                    key={line} 
-                    className="absolute inset-0 flex items-center justify-center text-6xl sm:text-8xl md:text-[9rem] font-bold tracking-tight text-white drop-shadow-2xl"
-                    style={{ opacity: 0, transform: "translateY(100%)" }}
+                {/* Hidden button preserves layout height for relative elements */}
+                <div className="mt-8 sm:mt-10 invisible pointer-events-none select-none" aria-hidden="true">
+                  <MagneticButton
+                    onClick={onBookDemo}
+                    variant="primary"
+                    icon={<ArrowUpRight />}
                   >
-                    {line}
-                  </span>
-                ))}
+                    Book a Live Demo
+                  </MagneticButton>
+                </div>
+              </div>
+
+              {/* Scrolling Words overlaying the area BELOW the initial content - restored to earlier lower position */}
+              <div className="absolute top-[90%] sm:top-[92%] left-0 w-full h-[38vh] flex justify-center overflow-hidden z-10 pointer-events-none">
+                <div ref={scrollLinesRef} className="relative w-full h-full flex items-center justify-center">
+                  {LINES.map((line) => (
+                    <span 
+                      data-scroll-line 
+                      key={line} 
+                      className="absolute inset-0 flex items-center justify-center text-5xl sm:text-7xl md:text-8xl lg:text-[8.5rem] font-bold tracking-tight text-white drop-shadow-2xl select-none px-4 text-center"
+                      style={{ opacity: 0, transform: "translateY(100%)" }}
+                    >
+                      {line}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       
-        {/* Scroll affordance. Moved inside the sticky container so it stays visible at the bottom. */}
+        {/* Scroll affordance */}
         <div
           ref={scrollCueRef}
           aria-hidden="true"
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none"
         >
-          <div className="flex flex-col items-center gap-3">
-            <span className="t-eyebrow text-signal">Scroll</span>
-            <span className="relative block h-12 w-px overflow-hidden bg-ink-4/40">
+          <div className="flex flex-col items-center gap-2">
+            <span className="t-eyebrow text-signal text-[0.6rem]">Scroll</span>
+            <span className="relative block h-10 w-px overflow-hidden bg-ink-4/40">
               <span
                 data-scroll-bar
-                className="absolute inset-x-0 top-0 block h-4 bg-signal"
+                className="absolute inset-x-0 top-0 block h-3.5 bg-signal"
               />
             </span>
           </div>
