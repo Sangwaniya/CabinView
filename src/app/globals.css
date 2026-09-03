@@ -407,10 +407,9 @@ a[role="button"]:active {
 }
 
 .liquid-glass-text {
-  background: linear-gradient(180deg, #FFFFFF 25%, #C2C2CB 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
+  filter: url(#liquid-glass-text-filter);
+  /* Subtle glow to emulate light catching the liquid text */
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
 }
 
 .glass-card-light {

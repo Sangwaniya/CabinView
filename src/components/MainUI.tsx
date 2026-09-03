@@ -317,7 +317,7 @@ function CaptiveAudience() {
 
             <h2
               ref={titleRef}
-              className="t-h2 mb-10 text-balance text-ink-1 sm:mb-16 will-change-[transform,opacity]"
+              className="t-h2 mb-10 text-balance text-ink-1 sm:mb-16 will-change-[transform,opacity] liquid-glass-text"
             >
               20 Minutes of
               <br />
@@ -701,7 +701,7 @@ function HardwarePanel() {
           <span className="t-eyebrow mb-6 block text-signal">
             Hardware &amp; technology
           </span>
-          <h2 className="t-h2 mb-6 text-balance text-ink-1">
+          <h2 className="t-h2 mb-6 text-balance text-ink-1 liquid-glass-text">
             Cinema in the
             <br />
             Backseat.
@@ -805,7 +805,7 @@ function OfferPanel({ onSchedule }: { onSchedule: () => void }) {
             Own the inventory
           </span>
 
-          <h2 className="t-h2 mb-8 text-balance text-ink-1">
+          <h2 className="t-h2 mb-8 text-balance text-ink-1 liquid-glass-text">
             Own the Fleet.
             <br />
             Own the City.
