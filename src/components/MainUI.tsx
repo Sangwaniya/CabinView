@@ -147,8 +147,12 @@ export default function MainUI() {
 
       <Hero onBookDemo={openModal} />
 
-      <CaptiveAudience />
-      <CampaignStats onBookInventory={openModal} />
+      {/* Dark cosmos backdrop covering the static 3D canvas behind content sections */}
+      <div className="relative w-full bg-[#070a12]/95 backdrop-blur-2xl">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#070a12] to-[#070a12]" />
+        <CaptiveAudience />
+        <CampaignStats onBookInventory={openModal} />
+      </div>
 
       <div className="pointer-events-auto">
         <StickyStack
@@ -258,12 +262,13 @@ function CaptiveAudience() {
       if (still) return;
 
       // Entrance motion for "The captive audience" header as it comes into focus
+      // toggleActions: "play none none reverse" keeps heading visible while reading and scrolling
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: trigger,
           start: "top 75%",
-          end: "top 20%",
-          toggleActions: "play reverse play reverse",
+          end: "bottom top",
+          toggleActions: "play none none reverse",
         },
       });
 
@@ -303,20 +308,20 @@ function CaptiveAudience() {
       <section
         id="audience"
         aria-label="The captive audience"
-        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-6 sm:px-8"
+        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-4 pt-16 pb-4 sm:p-8"
       >
         <div className="relative mx-auto w-full max-w-4xl">
           <div
             ref={cardRef}
-            className="scrim-radial p-8 sm:p-12 text-center flex flex-col items-center rounded-3xl will-change-[transform,opacity]"
+            className="scrim-radial bg-void/85 sm:bg-void/40 backdrop-blur-xl border border-white/10 sm:border-white/5 p-6 sm:p-12 text-center flex flex-col items-center rounded-3xl will-change-[transform,opacity] shadow-2xl"
           >
-            <div ref={eyebrowRef} className="mb-6 will-change-[transform,opacity]">
-              <span className="t-eyebrow text-signal">The captive audience</span>
+            <div ref={eyebrowRef} className="mb-3 sm:mb-6 will-change-[transform,opacity]">
+              <span className="t-eyebrow text-signal text-xs sm:text-sm">The captive audience</span>
             </div>
 
             <h2
               ref={titleRef}
-              className="t-h2 mb-10 text-balance text-ink-1 sm:mb-16 will-change-[transform,opacity]"
+              className="text-2xl sm:text-4xl md:text-5xl font-medium tracking-tight mb-4 sm:mb-8 text-balance text-ink-1 will-change-[transform,opacity]"
             >
               20 Minutes of
               <br />
@@ -325,7 +330,7 @@ function CaptiveAudience() {
 
             <ScrubText 
               text={CAPTIVE_COPY} 
-              className="t-body max-w-3xl text-pretty"
+              className="text-sm sm:text-lg md:text-xl leading-relaxed max-w-2xl text-pretty"
               triggerRef={triggerRef}
               start="top top"
               end="bottom bottom"
@@ -412,69 +417,69 @@ function CampaignStats({ onBookInventory }: { onBookInventory?: () => void }) {
     >
       <section
         aria-label="Campaign Statistics"
-        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-4 sm:px-8 overflow-hidden"
+        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-4 pt-16 pb-4 sm:p-8 overflow-hidden"
       >
         <div ref={stageRef} className="w-full max-w-4xl mx-auto will-change-transform">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-8">
+          <div className="grid grid-cols-2 gap-3 sm:gap-8">
             
             {/* CARD 1: Average Ride Duration */}
             <div
               ref={card1Ref}
-              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+              className="glass-card-light rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
             >
               <div>
-                <div className="flex justify-between items-start mb-2">
-                  <span className="t-eyebrow text-white/70">AVERAGE RIDE DURATION</span>
-                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                <div className="flex justify-between items-start mb-1.5 sm:mb-2">
+                  <span className="t-eyebrow text-[9px] sm:text-xs text-white/70 tracking-wider">AVERAGE RIDE</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-signal" />
                 </div>
-                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                  20 <span className="text-2xl text-white/70">min</span>
+                <div className="t-num text-2xl sm:text-5xl font-medium text-white mb-2 sm:mb-6">
+                  20 <span className="text-sm sm:text-2xl text-white/70">min</span>
                 </div>
               </div>
               
               {/* Chart mockup */}
-              <div className="flex items-end gap-1 h-16 mb-4">
+              <div className="flex items-end gap-0.5 sm:gap-1 h-9 sm:h-16 mb-2 sm:mb-4">
                 {[40, 60, 45, 80, 50, 70, 90, 65, 85, 100, 75, 95, 60, 80, 55, 90].map((h, i) => (
                   <div key={i} className="flex-1 bg-signal/80 rounded-t-sm" style={{ height: `${h}%` }} />
                 ))}
               </div>
               
               {/* Progress bar area */}
-              <div className="flex items-center justify-between text-xs font-medium text-white/90 bg-white/10 rounded-full px-4 py-2 mt-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-signal" />
-                  Absolute Focus
+              <div className="flex items-center justify-between text-[8px] sm:text-xs font-medium text-white/90 bg-white/10 rounded-full px-2 sm:px-4 py-1 sm:py-2 mt-1 sm:mt-4">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-signal shrink-0" />
+                  <span>Absolute Focus</span>
                 </div>
-                <span className="text-white/60">High Engagement</span>
+                <span className="hidden sm:inline text-white/60">High Engagement</span>
               </div>
             </div>
 
             {/* CARD 2: Viewable Impressions */}
             <div
               ref={card2Ref}
-              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+              className="glass-card-light rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
             >
               <div>
-                <div className="flex justify-between items-start mb-2">
-                  <span className="t-eyebrow text-white/70">VIEWABLE IMPRESSIONS</span>
-                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                <div className="flex justify-between items-start mb-1.5 sm:mb-2">
+                  <span className="t-eyebrow text-[9px] sm:text-xs text-white/70 tracking-wider">VIEWABLE IMPR.</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-signal" />
                 </div>
-                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                <div className="t-num text-2xl sm:text-5xl font-medium text-white mb-2 sm:mb-6">
                   100%
                 </div>
               </div>
               
-              <div className="flex items-center justify-between text-xs text-white/80 bg-white/5 border border-white/10 rounded-full px-4 py-2.5 mb-6 shadow-inner">
-                <span>Guaranteed Delivery</span>
-                <span className="text-white">Zero ad-blockers</span>
+              <div className="flex items-center justify-between text-[8px] sm:text-xs text-white/80 bg-white/5 border border-white/10 rounded-full px-2 sm:px-4 py-1 sm:py-2.5 mb-2 sm:mb-6 shadow-inner">
+                <span>Guaranteed</span>
+                <span className="hidden sm:inline text-white">Zero ad-blockers</span>
               </div>
 
               {/* Slider mockup */}
-              <div className="flex items-center gap-3 bg-white/5 rounded-full p-2 border border-white/5">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-white">
-                  <CheckCircle2 className="w-4 h-4" />
+              <div className="flex items-center gap-1.5 sm:gap-3 bg-white/5 rounded-full p-1 sm:p-2 border border-white/5">
+                <div className="flex items-center justify-center w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-white/10 text-white shrink-0">
+                  <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" />
                 </div>
-                <div className="flex-1 h-3 bg-black/20 rounded-full overflow-hidden flex">
+                <div className="flex-1 h-2 sm:h-3 bg-black/20 rounded-full overflow-hidden flex">
                    <div className="h-full bg-signal/80 w-full" style={{ boxShadow: '0 0 10px rgba(255,179,64,0.5)' }}></div>
                 </div>
               </div>
@@ -483,35 +488,36 @@ function CampaignStats({ onBookInventory }: { onBookInventory?: () => void }) {
             {/* CARD 3: Skip Buttons */}
             <div
               ref={card3Ref}
-              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+              className="glass-card-light rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
             >
               <div>
-                <div className="flex justify-between items-start mb-2">
-                  <span className="t-eyebrow text-white/70">SKIP BUTTONS</span>
-                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                <div className="flex justify-between items-start mb-1.5 sm:mb-2">
+                  <span className="t-eyebrow text-[9px] sm:text-xs text-white/70 tracking-wider">SKIP BUTTONS</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-signal" />
                 </div>
-                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
+                <div className="t-num text-2xl sm:text-5xl font-medium text-white mb-2 sm:mb-6">
                   0
                 </div>
               </div>
               
-              <div className="flex items-center gap-4 mb-6 mt-auto">
-                <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/10">
-                   <Package className="w-5 h-5 text-white/70" />
+              <div className="flex items-center gap-2 sm:gap-4 mb-2 sm:mb-6 mt-auto">
+                <div className="flex items-center justify-center w-7 h-7 sm:w-12 sm:h-12 rounded-lg sm:rounded-2xl bg-white/10 border border-white/10 shrink-0">
+                   <Package className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white/70" />
                 </div>
                 <div className="flex flex-col">
-                  <div className="flex items-center gap-2 text-sm text-white/70">
-                    <div className="w-1.5 h-1.5 rounded-full bg-red-500" /> Unskippable Format
+                  <div className="flex items-center gap-1 sm:gap-2 text-[9px] sm:text-sm text-white/70">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
+                    <span>Unskippable</span>
                   </div>
-                  <div className="text-white font-medium text-sm mt-0.5">Immersive, Full-screen</div>
+                  <div className="hidden sm:block text-white font-medium text-sm mt-0.5">Immersive, Full-screen</div>
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-2 sm:mt-6">
                 <button 
                   type="button"
                   onClick={onBookInventory || (() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' }))}
-                  className="w-full py-3.5 bg-gradient-to-b from-white/10 to-white/5 border border-white/20 rounded-full text-white font-medium text-sm hover:bg-white/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                  className="w-full py-2 sm:py-3.5 bg-gradient-to-b from-white/10 to-white/5 border border-white/20 rounded-full text-white font-medium text-[10px] sm:text-sm hover:bg-white/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                 >
                   Book Inventory
                 </button>
@@ -521,31 +527,31 @@ function CampaignStats({ onBookInventory }: { onBookInventory?: () => void }) {
             {/* CARD 4: Active Fleet */}
             <div
               ref={card4Ref}
-              className="glass-card-light rounded-3xl p-5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
+              className="glass-card-light rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 flex flex-col justify-between border border-white/10 transition-[border-color,box-shadow] duration-200"
             >
               <div>
-                <div className="flex justify-between items-start mb-2">
-                  <span className="t-eyebrow text-white/70">ACTIVE SCREENS</span>
-                  <ArrowUpRight className="w-5 h-5 text-signal" />
+                <div className="flex justify-between items-start mb-1.5 sm:mb-2">
+                  <span className="t-eyebrow text-[9px] sm:text-xs text-white/70 tracking-wider">ACTIVE SCREENS</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-signal" />
                 </div>
-                <div className="t-num text-4xl sm:text-5xl font-medium text-white mb-6">
-                  350+ <span className="text-2xl text-white/70">Autos</span>
+                <div className="t-num text-2xl sm:text-5xl font-medium text-white mb-2 sm:mb-6">
+                  350+ <span className="text-sm sm:text-2xl text-white/70">Autos</span>
                 </div>
               </div>
               
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-white/90 bg-white/10 border border-white/10 rounded-full px-4 py-2 self-start mb-8 mt-auto">
-                <div className="w-1.5 h-1.5 rounded-full bg-whatsapp shadow-[0_0_8px_rgba(37,211,102,0.8)]" />
-                All Live & Reporting
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 text-[8px] sm:text-xs font-medium text-white/90 bg-white/10 border border-white/10 rounded-full px-2 sm:px-4 py-1 sm:py-2 self-start mb-2 sm:mb-8 mt-auto">
+                <div className="w-1.5 h-1.5 rounded-full bg-whatsapp shadow-[0_0_8px_rgba(37,211,102,0.8)] shrink-0" />
+                <span>All Live &amp; Reporting</span>
               </div>
 
               {/* Avatars mockup */}
-              <div className="flex items-center mt-2">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/10 -ml-2 first:ml-0 flex items-center justify-center backdrop-blur-md">
-                    <Users className="w-4 h-4 text-white/60" />
+              <div className="flex items-center mt-1 sm:mt-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="w-6 h-6 sm:w-10 sm:h-10 rounded-full bg-white/20 border-2 border-white/10 -ml-1 sm:-ml-2 first:ml-0 flex items-center justify-center backdrop-blur-md">
+                    <Users className="w-3 h-3 sm:w-4 sm:h-4 text-white/60" />
                   </div>
                 ))}
-                <div className="w-10 h-10 rounded-full bg-black/40 border-2 border-white/10 -ml-2 flex items-center justify-center text-xs font-medium text-white backdrop-blur-md">
+                <div className="w-6 h-6 sm:w-10 sm:h-10 rounded-full bg-black/40 border-2 border-white/10 -ml-1 sm:-ml-2 flex items-center justify-center text-[9px] sm:text-xs font-medium text-white backdrop-blur-md">
                   +346
                 </div>
               </div>
@@ -575,11 +581,44 @@ function HardwarePanel() {
     if (!container || !stage) return;
 
     const still = prefersReducedMotion();
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
     // Locate the parent StickyStack wrapper for synced scroll tracking
     const stackWrapper = container.closest<HTMLElement>("[style*='--stack-h']") || container;
 
     const ctx = gsap.context(() => {
-      // 1. Entrance animation: cards come in centre with smooth upward motion & scale
+      if (isMobile) {
+        // Mobile: normal scroll flow with progressive card reveals
+        applyCardColorState(card1Ref.current, 1, 0, 1, true, "rgba(255, 179, 64, 0.45)");
+        
+        if (card2Ref.current) {
+          applyCardColorState(card2Ref.current, 0, 0, 1, false, "rgba(255, 179, 64, 0.45)");
+          ScrollTrigger.create({
+            trigger: card2Ref.current,
+            start: "top 85%",
+            end: "top 40%",
+            scrub: true,
+            onUpdate: (self) => {
+              applyCardColorState(card2Ref.current, self.progress, 0, 1, false, "rgba(255, 179, 64, 0.45)");
+            },
+          });
+        }
+
+        if (card3Ref.current) {
+          applyCardColorState(card3Ref.current, 0, 0, 1, false, "rgba(255, 179, 64, 0.45)");
+          ScrollTrigger.create({
+            trigger: card3Ref.current,
+            start: "top 85%",
+            end: "top 40%",
+            scrub: true,
+            onUpdate: (self) => {
+              applyCardColorState(card3Ref.current, self.progress, 0, 1, false, "rgba(255, 179, 64, 0.45)");
+            },
+          });
+        }
+        return;
+      }
+
+      // Desktop: entrance animation + solo dwell scrub
       if (!still) {
         gsap.fromTo(
           stage,
@@ -704,7 +743,7 @@ function HardwarePanel() {
           {/* --- CARD 3: Exterior Ad Poster --- */}
           <div
             ref={card3Ref}
-            className="plate glass-edge rounded-[1.5rem] relative overflow-hidden shadow-2xl p-6 sm:p-8 mt-4 sm:-mt-12 z-20 mx-0 sm:mx-8 border border-white/10 transition-[border-color,box-shadow] duration-200"
+            className="plate glass-edge rounded-[1.5rem] relative overflow-hidden shadow-2xl p-6 sm:p-8 mt-6 sm:-mt-12 z-20 mx-0 sm:mx-8 border border-white/10 transition-[border-color,box-shadow] duration-200"
           >
             <div
               className="absolute inset-0 opacity-50 pointer-events-none"
