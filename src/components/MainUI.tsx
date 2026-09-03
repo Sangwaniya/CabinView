@@ -147,12 +147,8 @@ export default function MainUI() {
 
       <Hero onBookDemo={openModal} />
 
-      {/* Dark cosmos backdrop covering the static 3D canvas behind content sections */}
-      <div className="relative w-full bg-[#070a12]/95 backdrop-blur-2xl">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#070a12] to-[#070a12]" />
-        <CaptiveAudience />
-        <CampaignStats onBookInventory={openModal} />
-      </div>
+      <CaptiveAudience />
+      <CampaignStats onBookInventory={openModal} />
 
       <div className="pointer-events-auto">
         <StickyStack
@@ -308,20 +304,20 @@ function CaptiveAudience() {
       <section
         id="audience"
         aria-label="The captive audience"
-        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-4 pt-16 pb-4 sm:p-8"
+        className="sticky top-0 w-full h-[100svh] flex flex-col items-center justify-center px-6 sm:px-8"
       >
         <div className="relative mx-auto w-full max-w-4xl">
           <div
             ref={cardRef}
-            className="scrim-radial bg-void/85 sm:bg-transparent backdrop-blur-xl sm:backdrop-blur-none border border-white/10 sm:border-transparent p-6 sm:p-12 text-center flex flex-col items-center rounded-3xl will-change-[transform,opacity] shadow-2xl sm:shadow-none"
+            className="scrim-radial p-8 sm:p-12 text-center flex flex-col items-center rounded-3xl will-change-[transform,opacity]"
           >
-            <div ref={eyebrowRef} className="mb-3 sm:mb-6 will-change-[transform,opacity]">
-              <span className="t-eyebrow text-signal text-xs sm:text-sm">The captive audience</span>
+            <div ref={eyebrowRef} className="mb-6 will-change-[transform,opacity]">
+              <span className="t-eyebrow text-signal">The captive audience</span>
             </div>
 
             <h2
               ref={titleRef}
-              className="text-3xl sm:text-5xl md:text-6xl font-medium tracking-tight mb-4 sm:mb-16 text-balance text-ink-1 will-change-[transform,opacity]"
+              className="t-h2 mb-10 text-balance text-ink-1 sm:mb-16 will-change-[transform,opacity]"
             >
               20 Minutes of
               <br />
@@ -330,7 +326,7 @@ function CaptiveAudience() {
 
             <ScrubText 
               text={CAPTIVE_COPY} 
-              className="text-base sm:text-xl md:text-2xl leading-relaxed max-w-2xl text-pretty"
+              className="t-body max-w-3xl text-pretty"
               triggerRef={triggerRef}
               start="top top"
               end="bottom bottom"
